@@ -4,7 +4,7 @@ description: >-
 url: "https://rafaeltj13.github.io"
 baseurl: "/r4l.launcher"
 
-version: "2.0.0" #Website version - increase to invalidate cached resources
+version: "2.0.1" #Website version - increase to invalidate cached resources
 github_repo: "rafaeltj13/r4l.launcher"
 icon_url: "/r4l.launcher/assets/img/icon_adaptive_baked.svg"
 icon_freeform_url: "/r4l.launcher/assets/img/icon_freeform_baked.svg"
