@@ -16,6 +16,7 @@ gradle/
 build/
 gradlew*
 .DS_Store
+.cxx/
 
 # Keep the pinned build entrypoints in the fork.
 !gradlew

@@ -26,6 +26,23 @@ Use JDK 21 and Android SDK platform `android-37.2`.
 The debug APK is in `build/outputs/apk/aospWithoutQuickstep/debug/`.
 See [FORK.md](FORK.md) for installation, behavior, maintenance, and device validation.
 
+whisper.cpp is a git submodule built from source, so clone with `git clone --recurse-submodules`
+(or run `git submodule update --init` in an existing checkout). Building it needs the Android NDK
+(28.2.13676358) and CMake 3.22.1 from the SDK manager.
+
+## Voice search
+
+The search bar's microphone can transcribe speech on the device, with no network access: tap it,
+speak, and the words land in the search field with the matching apps. The web is only searched if
+you submit the query yourself.
+
+Speech recognition runs [whisper.cpp](https://github.com/ggml-org/whisper.cpp) with the speech
+models published by FUTO for its voice input: OpenAI Whisper fine-tuned for short dictations,
+released under the Apache 2.0 license. The launcher does not include or redistribute the models.
+From *Settings → Search → Voice search*, your browser downloads the model from FUTO's server, then
+you import it; the launcher itself has no internet permission. The model is loaded only while
+transcribing, and the audio is never stored. The system speech recognizer is still available.
+
 ## Local backup and recovery
 
 Local restores validate the archive, preference XML, active grid and SQLite integrity before
