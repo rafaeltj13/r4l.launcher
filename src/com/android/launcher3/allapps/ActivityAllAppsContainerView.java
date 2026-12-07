@@ -70,12 +70,14 @@ import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.android.launcher3.AbstractFloatingView;
 import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.BuildConfig;
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.DeviceProfile.OnDeviceProfileChangeListener;
 import com.android.launcher3.DragSource;
 import com.android.launcher3.DropTarget.DragObject;
+import com.android.launcher3.ExtendedEditText;
 import com.android.launcher3.Flags;
 import com.android.launcher3.Insettable;
 import com.android.launcher3.InsettableFrameLayout;
@@ -95,6 +97,7 @@ import com.android.launcher3.model.StringCache;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.pm.UserCache;
+import com.android.launcher3.popup.PopupContainerWithArrow;
 import com.android.launcher3.recyclerview.AllAppsRecyclerViewPool;
 import com.android.launcher3.util.ItemInfoMatcher;
 import com.android.launcher3.util.Preconditions;
@@ -1342,8 +1345,13 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     }
 
     /** A drag from search results returns to the category bar so it can be dropped there. */
-    public void closeSearchForCategoryDrag() {
-        if (!closeCategorySearch() && isSearching()) mSearchUiManager.resetSearch();
+    public boolean closeSearchForCategoryDrag() {
+        if (closeCategorySearch()) {
+            if (mCategorySearchMotion != null) mCategorySearchMotion.finish();
+            return true;
+        }
+        if (isSearching()) mSearchUiManager.resetSearch();
+        return false;
     }
 
     /** Category filtering composes with, rather than replaces, the profile predicates. */
@@ -1476,9 +1484,38 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         updateDrawerControlsLayout();
     }
 
-    /** Animation progress may briefly report hidden IME insets while the keyboard opens. */
+    /**
+     * Animation progress may briefly report hidden IME insets while the keyboard opens.
+     * Only auto-close empty category search; keep search open when a query/results are active
+     * or a long-press popup or drag is in progress.
+     */
     public void onDrawerImeAnimationEnd(boolean visible) {
-        if (!visible) closeCategorySearch();
+        if (visible) return;
+        ExtendedEditText editText = mSearchUiManager != null ? mSearchUiManager.getEditText() : null;
+        boolean dragging = mActivityContext.getDragController() != null
+                && mActivityContext.getDragController().isDragging();
+        boolean hasPopup = AbstractFloatingView.getTopOpenViewWithType(mActivityContext,
+                AbstractFloatingView.TYPE_ACTION_POPUP
+                        | AbstractFloatingView.TYPE_OPTIONS_POPUP) != null;
+        if (shouldCloseCategorySearchOnImeHide(isCategorySearchExpanded(), isSearching(),
+                editText != null ? editText.getText() : null, dragging, hasPopup)) {
+            closeCategorySearch();
+        }
+    }
+
+    @VisibleForTesting
+    public static boolean shouldCloseCategorySearchOnImeHide(boolean expanded, boolean searching,
+            @Nullable CharSequence query, boolean dragging, boolean hasPopup) {
+        return expanded && !searching && (query == null || query.length() == 0)
+                && !dragging && !hasPopup;
+    }
+
+    @VisibleForTesting
+    public static int computeCategorySearchImeGap(boolean expanded, boolean atleastR,
+            boolean imeVisible, int imeBottom, int navBottom, int maxGapPx) {
+        if (!expanded) return 0;
+        if (atleastR) return Math.min(maxGapPx, Math.max(0, imeBottom - navBottom));
+        return imeVisible ? maxGapPx : 0;
     }
 
     /** Positions optional controls without changing the original drawer when both are off. */
@@ -1528,7 +1565,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 profile.allAppsPadding.left, profile.allAppsPadding.right);
         int navBottom = Math.max(mInsets.bottom, mNavBarScrimHeight);
         int screenBottom = bottomSearch ? Math.max(navBottom, mDrawerImeBottom) : navBottom;
-        int searchBottom = screenBottom + (isCategorySearchExpanded() ? dpToPx(8) : 0);
+        int searchBottom = screenBottom + computeCategorySearchImeGap(
+                isCategorySearchExpanded(), Utilities.ATLEAST_R, mDrawerImeVisible,
+                mDrawerImeBottom, navBottom, dpToPx(8));
         // Detached search takes the end of the row; the bar keeps the remaining width.
         boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
         int actionSpace = showSearchAction ? dpToPx(DrawerSearchAction.SIZE_DP
@@ -1786,6 +1825,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             getAppsRecyclerViewContainer().setVisibility(VISIBLE);
             mHeader.setVisibility(VISIBLE);
         }
+        PopupContainerWithArrow.dismissPopupInContainer(mActivityContext,
+                isSearching() ? getAppsRecyclerViewContainer() : getSearchRecyclerView());
         if (mHeader.isSetUp()) {
             mHeader.setActiveRV(getCurrentPage());
         }

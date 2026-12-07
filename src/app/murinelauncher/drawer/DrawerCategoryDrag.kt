@@ -65,6 +65,7 @@ class DrawerCategoryDrag(
     private var app: AppInfo? = null
     private var appKey = ""
     private var hovered: String? = null
+    private var started = false
     // Order shown while dragging over the grid, and the next one waiting out the reorder pause.
     private var shown: List<String>? = null
     private var pending: List<String>? = null
@@ -107,6 +108,7 @@ class DrawerCategoryDrag(
         val controller = launcher.dragController
         this.app = app
         appKey = repository.key(app)
+        started = false
         controller.setExclusiveDropTarget(this)
         controller.addDragListener(this)
     }
@@ -126,12 +128,18 @@ class DrawerCategoryDrag(
             release()
             return
         }
+        started = true
         // The pop-up and search close; the bar must be on screen to accept the drop.
-        host.closeSearchForCategoryDrag()
+        val closedCategorySearch = host.closeSearchForCategoryDrag()
         homeZone.bringToFront()
         label.bringToFront()
         homeZone.show()
-        searchAction.animate().alpha(0f).setDuration(FADE_MS).start()
+        searchAction.animate().cancel()
+        if (closedCategorySearch) {
+            searchAction.alpha = 0f
+        } else {
+            searchAction.animate().alpha(0f).setDuration(FADE_MS).start()
+        }
         val key = appKey
         host.setCategoryDragIcon { it is AppInfo && repository.key(it) == key }
     }
@@ -139,11 +147,15 @@ class DrawerCategoryDrag(
     override fun onDragEnd() {
         launcher.dragController.removeDragListener(this)
         launcher.dragController.setExclusiveDropTarget(null)
-        setHover(null)
-        homeZone.hide()
-        stopReorder()
-        host.setCategoryDragIcon(null)
-        searchAction.animate().alpha(1f).setDuration(FADE_MS).start()
+        if (started) {
+            started = false
+            setHover(null)
+            homeZone.hide()
+            stopReorder()
+            host.setCategoryDragIcon(null)
+            searchAction.animate().cancel()
+            searchAction.animate().alpha(1f).setDuration(FADE_MS).start()
+        }
         app = null
     }
 

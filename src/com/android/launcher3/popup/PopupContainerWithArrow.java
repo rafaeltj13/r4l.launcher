@@ -1,3 +1,4 @@
+// Modified in 2026 for the r4l.launcher fork. See FORK.md.
 /*
  * Copyright (C) 2016 The Android Open Source Project
  *
@@ -41,9 +42,11 @@ import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.widget.ImageView;
 
 import androidx.annotation.LayoutRes;
+import androidx.annotation.Nullable;
 
 import com.android.launcher3.AbstractFloatingView;
 import com.android.launcher3.BubbleTextView;
@@ -637,6 +640,28 @@ public class PopupContainerWithArrow<T extends Context & ActivityContext>
         if (popup != null && (!popup.mOriginalIcon.isAttachedToWindow()
                 || !ShortcutUtil.supportsShortcuts((ItemInfo) popup.mOriginalIcon.getTag()))) {
             popup.animateClose();
+        }
+    }
+
+    /**
+     * Dismisses an open popup if its anchor icon is detached or inside a container that was hidden.
+     */
+    public static <T extends Context & ActivityContext> void dismissPopupInContainer(
+            T activity, @Nullable View container) {
+        if (container == null) return;
+        PopupContainerWithArrow<?> popup = getOpen(activity);
+        if (popup == null || popup.mOriginalIcon == null) return;
+        if (!popup.mOriginalIcon.isAttachedToWindow()) {
+            popup.animateClose();
+            return;
+        }
+        for (ViewParent parent = popup.mOriginalIcon.getParent();
+                parent != null;
+                parent = parent.getParent()) {
+            if (parent == container) {
+                popup.animateClose();
+                return;
+            }
         }
     }
 

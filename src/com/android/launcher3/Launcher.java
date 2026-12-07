@@ -718,6 +718,10 @@ public class Launcher extends StatefulActivity<LauncherState>
             }
         }
 
+        if (isInState(ALL_APPS) && mAppsView != null && mAppsView.isCategorySearchExpanded()) {
+            return mAppsView::closeCategorySearch;
+        }
+
         // #5 state handler
         return new OnBackAnimationCallback() {
             @Override
