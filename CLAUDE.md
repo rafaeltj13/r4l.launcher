@@ -201,6 +201,33 @@ Main App
 ./gradlew connectedAndroidTest
 ```
 
+#### Save the launcher's current config first (required)
+**Every time you build for a phone, back up the installed launcher's config before installing
+the new APK.** This covers settings, home-screen layout, widgets and drawer categories. If the
+backup fails or is empty, stop and tell the maintainer; do not install.
+
+```bash
+set -euo pipefail
+PKG=io.github.rafaeltj13.murine.debug
+OUT="$HOME/r4l-launcher-backups/$(date +%F-%H%M%S)"
+(umask 077; mkdir -p "$OUT")
+# Settings live in both normal and device-protected storage.
+adb exec-out run-as "$PKG" tar -cf - -C "/data/user/0/$PKG" . > "$OUT/data.tar"
+adb exec-out run-as "$PKG" tar -cf - -C "/data/user_de/0/$PKG" . > "$OUT/data_de.tar"
+# Both must list files; data.tar must contain the layout database and preferences.
+tar -tf "$OUT/data.tar" | grep -E 'databases/launcher.*\.db$'
+tar -tf "$OUT/data.tar" | grep 'shared_prefs/.*\.xml$'
+tar -tf "$OUT/data_de.tar" > /dev/null
+```
+
+- Install as an in-place update only: `adb install -r <apk>`. Never uninstall the launcher or
+  clear its data to get past an error. On a signature mismatch, stop: build on the machine
+  that holds the original debug key.
+- After installing, check that the layout, settings and categories are unchanged.
+- Backups are private. Keep them outside the repository and never commit them.
+- `run-as` only works on debug builds. For a release build, or without `adb`, ask the
+  maintainer to export a `.rat` backup from the launcher's settings first.
+
 #### AOSP Build (using Android.bp)
 ```bash
 # From AOSP root
