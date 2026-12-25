@@ -413,6 +413,8 @@ public class Launcher extends StatefulActivity<LauncherState>
     protected DragController mDragController;
     // If true, overlay callbacks are deferred
     private boolean mDeferOverlayCallbacks;
+    // Whether another activity fully covered the launcher since it was last resumed.
+    private boolean mStoppedSinceLastResume;
     private final Runnable mDeferredOverlayCallbacks = this::checkIfOverlayStillDeferred;
 
     protected long mLastTouchUpTime = -1;
@@ -1150,6 +1152,7 @@ public class Launcher extends StatefulActivity<LauncherState>
     @Override
     protected void onStop() {
         super.onStop();
+        mStoppedSinceLastResume = true;
         if (mDeferOverlayCallbacks) {
             checkIfOverlayStillDeferred();
         } else {
@@ -1433,6 +1436,7 @@ public class Launcher extends StatefulActivity<LauncherState>
     protected void onResume() {
         TraceHelper.INSTANCE.beginSection(ON_RESUME_EVT);
         super.onResume();
+        mStoppedSinceLastResume = false;
 
         if (mIsReCreated) {
             mIsReCreated = false;
@@ -1794,8 +1798,11 @@ public class Launcher extends StatefulActivity<LauncherState>
 
                 if (!isInState(NORMAL)) {
                     // Only change state, if not already the same. This prevents cancelling any
-                    // animations running as part of resume
-                    mStateManager.goToState(NORMAL, mStateManager.shouldAnimateStateChange());
+                    // animations running as part of resume.
+                    // All Apps stays open behind an app launched from it. The activity is already
+                    // started again here, so animating would flash the drawer on the way home.
+                    mStateManager.goToState(NORMAL, !mStoppedSinceLastResume
+                            && mStateManager.shouldAnimateStateChange());
                 }
 
                 // Reset the apps view
