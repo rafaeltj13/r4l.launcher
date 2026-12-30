@@ -121,11 +121,12 @@ backup_pkg() {
     echo "Backing up $target_pkg -> $out_dir"
     "${ADB_CMD[@]}" exec-out run-as "$target_pkg" tar -cf - -C "/data/user/0/$target_pkg" . > "$out_dir/data.tar"
     "${ADB_CMD[@]}" exec-out run-as "$target_pkg" tar -cf - -C "/data/user_de/0/$target_pkg" . > "$out_dir/data_de.tar"
-    if ! tar -tf "$out_dir/data.tar" | grep -qE '(^|\./)databases/launcher.*\.db$'; then
+    # Not grep -q: its early exit can SIGPIPE tar, which pipefail reports as a failed check.
+    if ! tar -tf "$out_dir/data.tar" | grep -E '(^|\./)databases/launcher.*\.db$' >/dev/null; then
         echo "Error: backup of $target_pkg is missing launcher*.db in data.tar. Aborting install." >&2
         exit 1
     fi
-    if ! tar -tf "$out_dir/data.tar" | grep -qE '(^|\./)shared_prefs/.*\.xml$'; then
+    if ! tar -tf "$out_dir/data.tar" | grep -E '(^|\./)shared_prefs/.*\.xml$' >/dev/null; then
         echo "Error: backup of $target_pkg is missing shared_prefs/*.xml in data.tar. Aborting install." >&2
         exit 1
     fi
