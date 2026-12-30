@@ -90,6 +90,29 @@ android {
             .findAll { it.exists() }
             .toArray()
 
+    def signingPropsPath = project.findProperty('r4lSigningConfig')
+            ?: System.getenv('R4L_SIGNING_CONFIG')
+            ?: new File(System.getProperty('user.home'), '.config/r4l-launcher/signing.properties').path
+    def signingPropsFile = new File(signingPropsPath.toString())
+    def personalSigning = null
+    if (signingPropsFile.isFile()) {
+        def props = new Properties()
+        signingPropsFile.withInputStream { props.load(it) }
+        def rawStore = props.getProperty('storeFile')
+        def storeFileObj = rawStore ? new File(rawStore) : null
+        if (storeFileObj != null && !storeFileObj.isAbsolute()) {
+            storeFileObj = new File(signingPropsFile.parentFile, rawStore)
+        }
+        if (storeFileObj != null && storeFileObj.isFile()) {
+            personalSigning = signingConfigs.create('personal') {
+                storeFile storeFileObj
+                storePassword props.getProperty('storePassword')
+                keyAlias props.getProperty('keyAlias')
+                keyPassword props.getProperty('keyPassword')
+            }
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix ".debug"
@@ -103,12 +126,22 @@ android {
             shrinkResources = true
             pseudoLocalesEnabled = false
             proguardFiles proguardFilesFromAosp + "proguard.pro"
+            if (personalSigning != null) {
+                signingConfig personalSigning
+            }
             optimization {
                 enable = true
                 keepRules {
                     includeDefault = false  // Do not include default proguard: AOSP flags + proguard.pro already cover the platform
                 }
             }
+        }
+
+        phone {
+            initWith release
+            debuggable true
+            matchingFallbacks = ['release', 'debug']
+            signingConfig personalSigning ?: signingConfigs.debug
         }
     }
 
@@ -132,13 +165,13 @@ android {
         aosp {
             dimension "app"
             isDefault = true
-            applicationId 'io.github.rafaeltj13.murine'
+            applicationId 'io.github.rafaeltj13.r4llauncher'
             testApplicationId 'com.android.launcher3.tests'
         }
 
         l3go {
             dimension "app"
-            applicationId 'io.github.rafaeltj13.murine'
+            applicationId 'io.github.rafaeltj13.r4llauncher'
             testApplicationId 'com.android.launcher3.tests'
         }
 
@@ -237,6 +270,9 @@ android {
     }
 
     packaging {
+        dex {
+            useLegacyPackaging = true
+        }
         resources {
             // Dead weight at runtime, ~53 KB of APK
             excludes += ['**/*.proto', 'META-INF/*.version', 'META-INF/**/*.kotlin_module',
@@ -328,11 +364,9 @@ dependencies {
     //implementation libs.androidx.slice.builders
     implementation libs.androidx.graphics.shapes
     implementation libs.androidx.window
-    implementation libs.androidx.core.animation
     // Unused, and it would drag in graphics-path with its native libandroidx.graphics.path.so
     //implementation libs.androidx.material3
     implementation libs.androidx.tracing
-    implementation libs.androidx.palette.ktx
     implementation libs.material
     implementation libs.kotlinx.coroutines
 
@@ -340,9 +374,6 @@ dependencies {
     implementation libs.lsposed.hiddenapibypass
     //implementation libs.chickenhook.restrictionbypass
     withQuickstepImplementation libs.rikka.refine.runtime
-
-    //implementation libs.intuit.sdp
-    implementation 'com.github.alesimula:murine-sdp:1.1.3' // fork of com.intuit.sdp, @fraction/_008sdp
 
     // Use the crash recovery library even for release (it's negligibly light)
     implementation 'com.github.alesimula.Recovery:recovery:1.0.7' // injected in LauncherApplication.java
@@ -434,4 +465,10 @@ protobuf {
             }
         }
     }
+}
+
+tasks.register('deployPhone', Exec) {
+    group = 'install'
+    description = 'Back up existing launcher config, build the minified debuggable phone APK, install it in place, and verify config intact.'
+    commandLine 'bash', "${rootDir}/scripts/install-phone.sh"
 }

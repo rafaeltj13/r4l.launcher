@@ -84,7 +84,7 @@
 
         <meta-data
             android:name="com.android.systemui.action.PLUGIN_CONNECTED"
-            android:value="app.murinelauncher.widget.smartspace.MurineClockWidgetPlugin" />
+            android:value="app.r4llauncher.widget.smartspace.R4lClockWidgetPlugin" />
 
         <!-- Intent received when a session is committed -->
         <receiver
@@ -114,7 +114,7 @@
         </service>
 
         <service
-            android:name="app.murinelauncher.service.MurineAccessibilityService"
+            android:name="app.r4llauncher.service.R4lAccessibilityService"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
             android:exported="false">
             <intent-filter>
@@ -122,11 +122,11 @@
             </intent-filter>
             <meta-data
                 android:name="android.accessibilityservice"
-                android:resource="@xml/murine_accessibility_service" />
+                android:resource="@xml/r4l_accessibility_service" />
         </service>
 
         <receiver
-            android:name="app.murinelauncher.receiver.ScreenOffAdminReceiver"
+            android:name="app.r4llauncher.receiver.ScreenOffAdminReceiver"
             android:exported="false"
             android:stopWithTask="false"
             android:permission="android.permission.BIND_DEVICE_ADMIN">
@@ -188,7 +188,7 @@
 
         <!-- A shape from the website's icon shape editor (see CustomIconShape) -->
         <activity
-            android:name="app.murinelauncher.settings.icons.CustomIconShape$ImportActivity"
+            android:name="app.r4llauncher.settings.icons.CustomIconShape$ImportActivity"
             android:theme="@android:style/Theme.NoDisplay"
             android:taskAffinity=""
             android:excludeFromRecents="true"
@@ -198,7 +198,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="murine-home" android:host="icon-shape" />
+                <data android:scheme="r4l-launcher" android:host="icon-shape" />
             </intent-filter>
         </activity>
 

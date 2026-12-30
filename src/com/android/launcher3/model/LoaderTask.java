@@ -291,7 +291,7 @@ public class LoaderTask implements Runnable {
                 sanitizeAppPairs();
             }
             verifyNotStopped();
-            app.murinelauncher.backup.BackupHelper.commitRestore(mContext);
+            app.r4llauncher.backup.BackupHelper.commitRestore(mContext);
             if (Objects.equals(mIDP.dbFile, mDbName)) {
                 sanitizeWidgetsShortcutsAndPackages();
                 logASplit("sanitizeData finished");
@@ -404,7 +404,7 @@ public class LoaderTask implements Runnable {
         } catch (Exception e) {
             FileLog.e(TAG, "Workspace load failed; preserving launcher data ("
                     + e.getClass().getSimpleName() + ")");
-            app.murinelauncher.backup.BackupHelper.onLoadFailure(mContext);
+            app.r4llauncher.backup.BackupHelper.onLoadFailure(mContext);
         }
         MODEL_EXECUTOR.restorePriority(CALLER_LOADER_TASK);
         TraceHelper.INSTANCE.endSection();

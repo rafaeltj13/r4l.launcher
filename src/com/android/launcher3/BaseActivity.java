@@ -184,7 +184,7 @@ public abstract class BaseActivity extends FragmentActivity implements ActivityC
 
     @Override
     protected void attachBaseContext(android.content.Context base) {
-        super.attachBaseContext(app.murinelauncher.theme.ThemeOverride.applyTheme(base));
+        super.attachBaseContext(app.r4llauncher.theme.ThemeOverride.applyTheme(base));
     }
 
     @Override
@@ -241,7 +241,7 @@ public abstract class BaseActivity extends FragmentActivity implements ActivityC
         addActivityFlags(ACTIVITY_STATE_STARTED);
         super.onStart();
         mEventCallbacks[EVENT_STARTED].executeAllAndClear();
-        if (app.murinelauncher.theme.ThemeOverride.isThemeStale(this)) {
+        if (app.r4llauncher.theme.ThemeOverride.isThemeStale(this)) {
             getWindow().getDecorView().post(this::recreate);
         }
     }

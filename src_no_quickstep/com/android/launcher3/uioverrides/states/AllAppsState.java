@@ -32,7 +32,7 @@ import com.android.launcher3.util.Themes;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.ScrimColors;
 
-import app.murinelauncher.graphics.WorkspaceBlurUtils;
+import app.r4llauncher.graphics.WorkspaceBlurUtils;
 
 /**
  * Definition for AllApps state

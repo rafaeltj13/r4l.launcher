@@ -304,7 +304,7 @@ public class DatabaseHelper extends NoLocaleSQLiteHelper implements
      * Clears all the data for a fresh start.
      */
     public void createEmptyDB(SQLiteDatabase db) {
-        if (app.murinelauncher.backup.BackupHelper.isRestoreActive()) {
+        if (app.r4llauncher.backup.BackupHelper.isRestoreActive()) {
             throw new IllegalStateException("Cannot reset a pending restored layout");
         }
         try (SQLiteTransaction t = new SQLiteTransaction(db)) {

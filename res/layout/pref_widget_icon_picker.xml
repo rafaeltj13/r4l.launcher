@@ -6,4 +6,4 @@
     android:padding="12dp"
     android:src="@drawable/ic_palette"
     android:tint="@color/settingslib_materialColorPrimary"
-    android:background="@drawable/murine_search_btn_ripple" />
+    android:background="@drawable/r4l_search_btn_ripple" />

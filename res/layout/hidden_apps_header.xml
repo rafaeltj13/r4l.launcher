@@ -43,7 +43,7 @@
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:background="@drawable/all_apps_tabs_background"
-                android:textColor="@color/murine_all_apps_tab_text"
+                android:textColor="@color/r4l_all_apps_tab_text"
                 android:textSize="14sp"
                 style="?android:attr/borderlessButtonStyle" />
 
@@ -54,7 +54,7 @@
                 android:layout_weight="1"
                 android:layout_marginStart="@dimen/all_apps_tabs_button_horizontal_padding"
                 android:background="@drawable/all_apps_tabs_background"
-                android:textColor="@color/murine_all_apps_tab_text"
+                android:textColor="@color/r4l_all_apps_tab_text"
                 android:textSize="14sp"
                 style="?android:attr/borderlessButtonStyle" />
 
@@ -67,7 +67,7 @@
                 android:visibility="gone"
                 android:layout_marginStart="@dimen/all_apps_tabs_button_horizontal_padding"
                 android:background="@drawable/all_apps_tabs_background"
-                android:textColor="@color/murine_all_apps_tab_text"
+                android:textColor="@color/r4l_all_apps_tab_text"
                 android:textSize="14sp"
                 style="?android:attr/borderlessButtonStyle" />
         </LinearLayout>

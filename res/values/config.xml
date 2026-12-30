@@ -31,7 +31,7 @@
     <string name="delete_package_intent" translatable="false">#Intent;action=android.intent.action.DELETE;launchFlags=0x10800000;end</string>
 
     <!-- String representing the fragment class for settings activity.-->
-    <string name="settings_fragment_name" translatable="false">app.murinelauncher.settings.SettingsRootFragment</string>
+    <string name="settings_fragment_name" translatable="false">app.r4llauncher.settings.SettingsRootFragment</string>
 
     <!-- AllApps & Launcher transitions -->
     <!-- The duration of the PagedView page snap animation -->
@@ -208,8 +208,8 @@
 
     <!--  Used for custom widgets  -->
     <array name="custom_widget_providers">
-        <item>app.murinelauncher.widget.smartspace.MurineClockWidgetPlugin</item>
-        <item>app.murinelauncher.widget.smartspace.GlanceWidgetPlugin</item>
+        <item>app.r4llauncher.widget.smartspace.R4lClockWidgetPlugin</item>
+        <item>app.r4llauncher.widget.smartspace.GlanceWidgetPlugin</item>
     </array>
 
     <!-- Embed parameters -->

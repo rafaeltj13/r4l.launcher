@@ -20,20 +20,20 @@ import android.content.Context
 import android.content.Context.MODE_PRIVATE
 import android.content.SharedPreferences
 import androidx.annotation.VisibleForTesting
-import app.murinelauncher.graphics.WorkspaceBlurUtils
-import app.murinelauncher.settings.prefs.AdaptiveIcons
-import app.murinelauncher.settings.prefs.LabelVisibility
-import app.murinelauncher.settings.SettingsClockFragment
-import app.murinelauncher.settings.SettingsDrawerFragment
-import app.murinelauncher.settings.SettingsGeneralFragment
-import app.murinelauncher.settings.SettingsGlanceFragment
-import app.murinelauncher.settings.SettingsHomeFragment
-import app.murinelauncher.settings.SettingsIconsFragment
-import app.murinelauncher.settings.SettingsQsbFragment
-import app.murinelauncher.theme.ThemeOverride
-import app.murinelauncher.widget.search.SearchProvider
-import app.murinelauncher.widget.smartspace.GlanceProvider
-import app.murinelauncher.widget.smartspace.SmartspaceMode
+import app.r4llauncher.graphics.WorkspaceBlurUtils
+import app.r4llauncher.settings.prefs.AdaptiveIcons
+import app.r4llauncher.settings.prefs.LabelVisibility
+import app.r4llauncher.settings.SettingsClockFragment
+import app.r4llauncher.settings.SettingsDrawerFragment
+import app.r4llauncher.settings.SettingsGeneralFragment
+import app.r4llauncher.settings.SettingsGlanceFragment
+import app.r4llauncher.settings.SettingsHomeFragment
+import app.r4llauncher.settings.SettingsIconsFragment
+import app.r4llauncher.settings.SettingsQsbFragment
+import app.r4llauncher.theme.ThemeOverride
+import app.r4llauncher.widget.search.SearchProvider
+import app.r4llauncher.widget.smartspace.GlanceProvider
+import app.r4llauncher.widget.smartspace.SmartspaceMode
 import com.android.launcher3.BuildConfig.WIDGET_ON_FIRST_SCREEN
 import com.android.launcher3.GridType.Companion.GRID_TYPE_ANY
 import com.android.launcher3.InvariantDeviceProfile.GRID_NAME_PREFS_KEY
@@ -126,7 +126,16 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
             Set::class.java.isAssignableFrom(item.type) ->
                 sp.getStringSet(item.sharedPrefKey, default as? Set<String>)
             Enum::class.java.isAssignableFrom(item.type) -> try {
-                val strValue = sp.getString(item.sharedPrefKey, (default as? Enum<*>)?.name)
+                val rawValue = sp.getString(item.sharedPrefKey, (default as? Enum<*>)?.name)
+                val strValue = if (item.type == SmartspaceMode::class.java) {
+                    when (rawValue) {
+                        "MURINE_CLOCK" -> SmartspaceMode.CLOCK.name
+                        "MURINE_GLANCE" -> SmartspaceMode.GLANCE.name
+                        else -> rawValue
+                    }
+                } else {
+                    rawValue
+                }
                 java.lang.Enum.valueOf(item.type as Class<out Enum<*>>, strValue!!)
             } catch (_: Throwable) {
                 default
@@ -446,7 +455,7 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
         @JvmField
         val QSB_BUBBLE_ALPHA = backedUpItem(SettingsQsbFragment.SEARCH_BUBBLE_ALPHA, 90)
         @JvmField
-        val SMARTSPACE_MODE = backedUpItem("pref_smartspace_mode", SmartspaceMode.MURINE_CLOCK, EncryptionType.ENCRYPTED)
+        val SMARTSPACE_MODE = backedUpItem("pref_smartspace_mode", SmartspaceMode.CLOCK, EncryptionType.ENCRYPTED)
         @JvmField
         val PENDING_SMARTSPACE_REMOVAL = nonRestorableItem("pending_smartspace_removal", false)
         @JvmField

@@ -118,11 +118,11 @@ import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 import java.util.stream.Stream;
 
-import app.murinelauncher.graphics.WorkspaceBlurUtils;
-import app.murinelauncher.drawer.DrawerCategoriesController;
-import app.murinelauncher.drawer.DrawerSearchAction;
-import app.murinelauncher.drawer.DrawerSearchMotion;
-import app.murinelauncher.settings.hiddenapps.HiddenAppsRepository;
+import app.r4llauncher.graphics.WorkspaceBlurUtils;
+import app.r4llauncher.drawer.DrawerCategoriesController;
+import app.r4llauncher.drawer.DrawerSearchAction;
+import app.r4llauncher.drawer.DrawerSearchMotion;
+import app.r4llauncher.settings.hiddenapps.HiddenAppsRepository;
 
 /**
  * All apps container view with search support for use in a dragging activity.
@@ -414,7 +414,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             mCategoryController = new DrawerCategoriesController(this);
             if (mSearchContainer instanceof AppsSearchContainerLayout) {
                 mCategorySearchMotion = new DrawerSearchMotion(
-                        app.murinelauncher.drawer.DrawerCategoryTheme.INSTANCE.wrap(getContext()),
+                        app.r4llauncher.drawer.DrawerCategoryTheme.INSTANCE.wrap(getContext()),
                         mSearchContainer, mCategoryController.getTabs(),
                         mCategoryController.getSearchAction(), this::closeCategorySearch);
                 addView(mCategorySearchMotion.getCloseButton(), new LayoutParams(dpToPx(48), dpToPx(48)));

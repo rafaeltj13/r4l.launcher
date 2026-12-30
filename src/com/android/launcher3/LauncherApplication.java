@@ -21,8 +21,8 @@ import android.content.res.Configuration;
 
 import org.lsposed.hiddenapibypass.HiddenApiBypass;
 
-import app.murinelauncher.icons.IconPackManager;
-import app.murinelauncher.theme.ThemeOverride;
+import app.r4llauncher.icons.IconPackManager;
+import app.r4llauncher.theme.ThemeOverride;
 
 import com.android.launcher3.dagger.DaggerLauncherAppComponent;
 import com.android.launcher3.dagger.LauncherAppComponent;
@@ -47,7 +47,7 @@ public class LauncherApplication extends Application {
                 : android.app.ActivityThread.currentProcessName();
         mIsMainProcess = base.getPackageName().equals(processName);
         if (mIsMainProcess) {
-            app.murinelauncher.backup.BackupHelper.INSTANCE.applyStagedRestoreIfNeeded(base);
+            app.r4llauncher.backup.BackupHelper.INSTANCE.applyStagedRestoreIfNeeded(base);
         }
     }
 
@@ -55,10 +55,10 @@ public class LauncherApplication extends Application {
     public void onCreate() {
         super.onCreate();
         if (!mIsMainProcess) return;
-        app.murinelauncher.backup.BackupHelper.INSTANCE.showRestoreFailureIfNeeded(this);
-        app.murinelauncher.icons.IconPackProgress.install(this);
+        app.r4llauncher.backup.BackupHelper.INSTANCE.showRestoreFailureIfNeeded(this);
+        app.r4llauncher.icons.IconPackProgress.install(this);
         com.android.launcher3.icons.cache.IconCacheUpdateHandler.setOnIconsDrained(
-                app.murinelauncher.icons.IconPackProgress::finish);
+                app.r4llauncher.icons.IconPackProgress::finish);
         mNightMode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
 
         com.zxy.recovery.core.Recovery.getInstance()
@@ -73,7 +73,7 @@ public class LauncherApplication extends Application {
                 //.skip(TestActivity.class)
                 .init(this);
 
-        app.murinelauncher.theme.ThemeOverride.syncNightMode(this);
+        app.r4llauncher.theme.ThemeOverride.syncNightMode(this);
         MainProcessInitializer.initialize(this);
     }
 

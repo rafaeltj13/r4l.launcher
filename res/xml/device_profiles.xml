@@ -18,8 +18,8 @@
 <profiles xmlns:launcher="http://schemas.android.com/apk/res-auto" >
 
     <grid-option
-        launcher:name="murine_grid"
-        launcher:gridTitle="murine_grid"
+        launcher:name="r4l_grid"
+        launcher:gridTitle="r4l_grid"
         launcher:numRows="5"
         launcher:numColumns="4"
         launcher:numFolderRows="4"
@@ -64,8 +64,8 @@
     </grid-option>
 
     <grid-option
-        launcher:name="murine_grid_tablet"
-        launcher:gridTitle="murine_grid_tablet"
+        launcher:name="r4l_grid_tablet"
+        launcher:gridTitle="r4l_grid_tablet"
         launcher:numRows="5"
         launcher:numColumns="6"
         launcher:numSearchContainerColumns="3"

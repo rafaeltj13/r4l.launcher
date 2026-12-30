@@ -320,9 +320,9 @@
     <color name="all_apps_search_border_color">#22000000</color>
     <color name="all_apps_tabs_bg_color">#19000000</color>
 
-    <!-- Murine search bar colors (light) -->
-    <color name="murine_search_container_color">@color/settingslib_materialColorSurfaceContainerHigh</color>
-    <color name="murine_search_bar_color">@color/settingslib_materialColorSurfaceBright</color>
-    <color name="murine_search_icon_tint">@color/settingslib_materialColorPrimary</color>
-    <color name="murine_search_hint_color">@color/settingslib_materialColorOnSurfaceVariant</color>
+    <!-- r4l.launcher search bar colors (light) -->
+    <color name="r4l_search_container_color">@color/settingslib_materialColorSurfaceContainerHigh</color>
+    <color name="r4l_search_bar_color">@color/settingslib_materialColorSurfaceBright</color>
+    <color name="r4l_search_icon_tint">@color/settingslib_materialColorPrimary</color>
+    <color name="r4l_search_hint_color">@color/settingslib_materialColorOnSurfaceVariant</color>
 </resources>

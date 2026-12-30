@@ -4,7 +4,7 @@ Organize your app drawer with optional offline categories. Create and rename gro
 
 Move app search to the bottom of the drawer, above the keyboard. Both category tabs and bottom search are off by default and can be enabled in Launcher settings.
 
-Customize your home screen with grids, icon packs, widgets, gestures, and backups inherited from Murine. Supports Android 8 and above. Some effects depend on Android version and device support.
+Customize your home screen with grids, icon packs, widgets, gestures, and local backups. Supports Android 12 and above. Some effects depend on Android version and device support.
 
 Part of R4L: https://r4l-blog-v2.vercel.app/
 Source: https://github.com/rafaeltj13/r4l.launcher

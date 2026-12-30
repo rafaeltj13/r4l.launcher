@@ -8,13 +8,11 @@ plugins {
 // Keep the list below in sync with the folders.
 def widgetModules = [
         'ExpandablePreference',
-        'FooterPreference',
         'MainSwitchPreference',
         'ProgressBar',
         'SegmentedButtonPreference',
         'SelectorWithWidgetPreference',
         'SliderPreference',
-        'TopIntroPreference',
 ]
 
 android {

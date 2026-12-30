@@ -2,7 +2,7 @@
 # Translation status board (rendered by docs/localization-status.md).
 #
 # status: reviewed | mostly | partial | ai   -> see the legend in localization-status.md
-# strings: how many of the app's own strings (res/values-<code>/strings_murine.xml)
+# strings: how many of the app's own strings (res/values-<code>/strings_r4l.xml)
 #          are translated. Base count lives in `total` below.
 # by_git:  reviewer(s) with a GitHub account, rendered as links
 # by:      reviewer(s) without one, rendered as plain text

@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Modified in 2026 for the r4l.launcher fork. See FORK.md. -->
+
+<resources xmlns:tools="http://schemas.android.com/tools" xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="pref_group_grid_size_title">Grid size</string>
+    <string name="pref_group_grid_size_desc">Change the number of rows and columns</string>
+    <string name="pref_group_icon_scale_title">Icon scale</string>
+    <string name="pref_group_icon_scale_desc">Change the scale of icons and labels</string>
+    <string name="pref_group_qsb_transparency">Transparency</string>
+    <string name="pref_group_qsb_transparency_desc">Set transparency effects for quick search box</string>
+
+    <string name="pref_category_general_title">General</string>
+    <string name="pref_category_general_desc">Global preferences</string>
+    <string name="pref_category_icons_title">Icons</string>
+    <string name="pref_category_icons_desc">Set icon size and appearance</string>
+    <string name="pref_category_home_title">Home screen</string>
+    <string name="pref_category_home_desc">Customize your home screen</string>
+    <string name="pref_category_drawer_title">App drawer</string>
+    <string name="pref_category_drawer_desc">Customize your app drawer</string>
+    <string name="pref_category_qsb_title">Search</string>
+    <string name="pref_category_qsb_desc">Customize quick search box</string>
+    <string name="pref_category_misc_title">Miscellaneous</string>
+    <string name="pref_category_misc_desc">Other options</string>
+
+    <string name="pref_subcategory_day_night">UI theme</string>
+    <string name="pref_subcategory_layout">Layout</string>
+    <string name="pref_subcategory_appearance">Appearance</string>
+    <string name="pref_subcategory_persistency">Persistency</string>
+    <string name="pref_subcategory_gestures">Gestures</string>
+    <string name="pref_subcategory_options">Options</string>
+    <string name="pref_subcategory_backup">Backup</string>
+
+    <string name="backup_export_title">Export backup</string>
+    <string name="backup_export_desc">Save layout, widgets and settings</string>
+    <string name="backup_export_done">Backup saved</string>
+    <string name="backup_import_title">Restore backup</string>
+    <string name="backup_import_desc">Restore saved layout and settings</string>
+    <string name="backup_import_confirm">This will restart the launcher and restore your configuration</string>
+
+    <string name="pref_label_ui_mode_system">System</string>
+    <string name="pref_label_ui_mode_day">Light</string>
+    <string name="pref_label_ui_mode_night">Dark</string>
+    <string name="pref_label_grid_width">Grid width</string>
+    <string name="pref_label_grid_height">Grid height</string>
+    <string name="pref_label_icon_size">Icon size (%)</string>
+    <string name="pref_label_icon_label_size">Label size (%)</string>
+    <string name="pref_label_custom">Custom</string>
+
+    <string name="pref_label_visibility_title">Labels visibility</string>
+    <string name="label_visibility_never">Never</string>
+    <string name="label_visibility_drawer_only">Drawer only</string>
+    <string name="label_visibility_home_only">Home only</string>
+    <string name="label_visibility_auto">Auto</string>
+    <string name="pref_adaptive_icons_title">Adaptive icons</string>
+    <string name="pref_adaptive_icons_summary">Reshape icons that are not adaptive</string>
+    <string name="pref_adaptive_icons_except_system">Except system apps</string>
+    <string name="pref_adaptive_icons_force_legacy">Force legacy icons</string>
+    <string name="pref_adaptive_icons_never">Never reshape</string>
+    <string name="pref_themed_icons_title">Monochrome icons</string>
+    <string name="pref_themed_icons_summary">Recolor icons to match the system theme</string>
+    <string name="label_visibility_always">Always</string>
+
+    <string name="pref_icon_shape_title">Icon shape</string>
+    <string name="icon_shape_system">System</string>
+    <string name="icon_shape_circle">Circle</string>
+    <string name="icon_shape_tofu">Tofu</string>
+    <string name="icon_shape_ios">iOS</string>
+    <string name="icon_shape_squircle">Squircle</string>
+    <string name="icon_shape_xperia">Xperia</string>
+    <string name="icon_shape_riceballs">RiceBalls</string>
+
+    <string name="pref_drawer_type_title">Drawer type</string>
+    <string name="drawer_type_frosted">Frosted</string>
+    <string name="drawer_type_mica">MICA</string>
+    <string name="drawer_type_translucent">Translucent</string>
+
+    <string name="pref_drawer_grid_width_override_title">Override grid width</string>
+    <string name="pref_drawer_grid_width_override_summary">Use a custom number of columns in the app drawer</string>
+    <string name="pref_drawer_padding_title">Side padding</string>
+    <string name="pref_drawer_search_autofocus_title">Autofocus search</string>
+    <string name="pref_drawer_search_autofocus_summary">Open the keyboard when the app drawer opens</string>
+
+    <string name="pref_blur_preview_title">Blur preview mode</string>
+    <string name="pref_blur_preview_desc">Blur wallpaper while dragging icons and widgets</string>
+    <string name="pref_app_info_sheet_title">App info sheet</string>
+    <string name="pref_app_info_sheet_summary_on">Open on tap</string>
+    <string name="pref_app_info_sheet_summary_off">Open on long press</string>
+
+    <string name="pref_lock_home_screen_title">Lock home screen</string>
+    <string name="pref_lock_home_screen_summary">Prevent moving icons and widgets</string>
+
+    <string name="pref_double_tap_to_sleep_title">Double tap to sleep</string>
+    <string name="pref_double_tap_to_sleep_summary">Double tap on empty space to lock the screen</string>
+    <string name="pref_swipe_down_notifications_title">Swipe down for notifications</string>
+    <string name="pref_swipe_down_notifications_summary">Swipe down on home screen to expand the notification shade</string>
+
+    <!-- r4l.launcher search bar -->
+    <string name="r4l_search_hint">Search…</string>
+    <string name="r4l_search_hint_provider">Search with %1$s</string>
+    <string name="r4l_search_hint_generic">Search on the web</string>
+    <string name="r4l_search_button_desc">Search</string>
+    <string name="r4l_voice_search_desc">Voice search</string>
+    <string name="r4l_voice_search_prompt">Speak now...</string>
+    <string name="r4l_lens_desc">Visual search</string>
+    <!-- r4l.launcher search bar preferences -->
+    <string name="pref_qsb_show_search_bar_title">Show search bar</string>
+    <string name="pref_qsb_search_provider_title">Search provider</string>
+    <string name="pref_qsb_provider_apps_only">Apps only</string>
+    <string name="pref_qsb_enable_lens_title">Enable Lens</string>
+    <string name="pref_qsb_enable_lens_summary">Show Google Lens button in quick search</string>
+    <string name="pref_qsb_box_blur">Blur search bubble</string>
+    <string name="pref_qsb_box_blur_desc">Show MICA effect for search bubble</string>
+    <string name="pref_qsb_bar_alpha">Search bar alpha</string>
+    <string name="pref_qsb_box_alpha">Search bubble alpha</string>
+    <string name="pref_qsb_custom_provider_title">Custom search URL</string>
+    <string name="pref_qsb_history_size_title">Search history size</string>
+    <string name="pref_qsb_history_size_summary">Maximum entries</string>
+    <string name="pref_qsb_clear_history_title">Clear search history</string>
+    <string name="pref_qsb_clear_history_summary">Remove all saved search queries</string>
+    <string name="pref_qsb_clear_history_confirm_title">Clear search history?</string>
+    <string name="pref_qsb_clear_history_confirm_message">This will permanently remove all saved search queries.</string>
+    <string name="pref_qsb_clear_history_toast">Search history cleared</string>
+
+    <!-- Voice search -->
+    <string name="voice_search_no_system_recognizer">No speech recognizer installed</string>
+
+    <!-- r4l.launcher smartspace / clock widget -->
+    <string name="smartspace_mode_clock">Clock</string>
+    <string name="smartspace_mode_disabled">Disabled</string>
+    <string name="pref_smartspace_title">First screen widget</string>
+    <string name="pref_smartspace_summary_clock">Shows a clock with today\'s date</string>
+    <string name="pref_smartspace_summary_glance">Shows the date, the weather and more</string>
+    <string name="pref_smartspace_summary_disabled">No widget on the first screen</string>
+    <string name="pref_clock_open_app_title">Tap to open clock</string>
+
+    <!-- At a Glance widget -->
+    <string name="glance_widget_label">At a Glance</string>
+    <string name="glance_battery_charging">Charging</string>
+    <string name="glance_battery_low">Battery low</string>
+    <string name="glance_battery_full_in">%1$s — Full in %2$s</string>
+    <string name="glance_torch_on">Flashlight on</string>
+    <string name="glance_torch_off_action">Tap to turn off</string>
+    <string name="pref_glance_google_title">Weather and events</string>
+    <string name="pref_glance_google_summary">From the Google app\'s Smartspace widget</string>
+    <string name="pref_glance_alerts_title">Alerts and more</string>
+    <string name="pref_glance_battery_title">Battery status</string>
+    <string name="pref_glance_torch_title">Flashlight status</string>
+    <string name="pref_glance_media_title">Now playing</string>
+
+    <string name="pref_blur_unsupported_warning"><![CDATA[The wallpaper blur may or may not be fully supported or enabled by this OEM/ROM; If you encounter issues, try to check for an &quot;Allow window-level blurs&quot; option in Display Options or Developer Options.<br/>Alternatively, try enabling <a href="https://github.com/Magisk-Modules-Alt-Repo/enable-blurs">this Magisk module</a> on rooted devices]]></string>
+
+    <!-- Notification badges -->
+    <string name="pref_notification_badge_count_title">Notification count</string>
+    <string name="pref_notification_badge_count_desc">Show count on notification dots</string>
+
+    <!-- Icon packs -->
+    <string name="pref_category_icon_pack_title">Icon pack</string>
+    <string name="pref_category_icon_pack_summary">Change app icons using third-party icon packs</string>
+    <string name="pref_icon_pack_system_only_title">System apps only</string>
+    <string name="pref_icon_pack_system_only_summary">Apply the icon pack only to system apps</string>
+    <string name="pref_icon_pack_ignore_shape_title">Ignore pack shape</string>
+    <string name="pref_icon_pack_ignore_shape_summary">Use the launcher\'s icon shape instead of the pack\'s</string>
+    <string name="pref_icon_readapt_frame_title">Readapt to frame</string>
+    <string name="pref_icon_readapt_frame_summary">Tries to fit unthemed incons into the provided shape canvas</string>
+    <string name="pref_icon_pack_themed_only_title">Themed icons only</string>
+    <string name="pref_icon_pack_themed_only_summary">Leave icons not present in the icon pack unchanged</string>
+
+    <!-- Hidden apps -->
+    <string name="pref_category_hidden_apps_title">Hidden apps</string>
+    <string name="pref_category_hidden_locked_apps_title">Hidden &amp; Protected apps</string>
+    <string name="pref_category_hidden_apps_summary">Hide apps from the app drawer</string>
+    <string name="hidden_apps_label">Hidden</string>
+    <string name="locked_apps_label">Protected</string>
+    <string name="hidden_apps_search_hint">Search apps...</string>
+    <string name="pref_search_within_hidden_title">Search within hidden apps</string>
+    <string name="pref_search_within_hidden_summary">App drawer search finds hidden apps</string>
+
+    <!-- App info sheet -->
+    <string name="app_info_package">Package</string>
+    <string name="app_info_version">Version</string>
+    <string name="app_info_version_value">%1$s (%2$d)</string>
+    <string name="app_info_last_update">Last update</string>
+    <string name="app_info_source">Source</string>
+    <string name="app_info_source_system">System</string>
+    <string name="app_info_icon_pack_default">Default (global)</string>
+    <string name="app_info_copied_toast">Copied to clipboard</string>
+    <string name="app_info_icon_pack_show_all">Show all packs</string>
+    <string name="app_info_edit_label">Edit label</string>
+
+    <!-- Per-app custom icon picker -->
+    <string name="icon_picker_search_hint">Search icons...</string>
+
+    <!-- Clear custom icons -->
+    <string name="pref_clear_custom_icons_title">Clear custom icons</string>
+    <string name="pref_clear_custom_icons_summary">Remove all per-app icon pack overrides</string>
+    <string name="pref_clear_custom_icons_summary_none">No custom icons set</string>
+    <string name="pref_clear_custom_icons_confirm_title">Clear custom icons?</string>
+    <string name="pref_clear_custom_icons_confirm_message">This will reset all per-app icon pack overrides to the global setting.</string>
+    <string name="pref_clear_custom_icons_toast">Custom icons cleared</string>
+
+    <!-- Drawer categories: English and Italian first; other locales use English fallback. -->
+    <string name="drawer_category_choose" tools:ignore="MissingTranslation">Choose categories</string>
+    <string name="drawer_category_choose_message" tools:ignore="MissingTranslation">Pick %1$d. Apps that fit none of them go to Other.</string>
+    <string name="drawer_category_choose_count" tools:ignore="MissingTranslation">%1$d of %2$d selected</string>
+    <string name="drawer_category_save" tools:ignore="MissingTranslation">Save</string>
+    <string name="drawer_category_chip" tools:ignore="MissingTranslation">%1$s · %2$d</string>
+    <string name="drawer_category_name" tools:ignore="MissingTranslation">Category name</string>
+    <string name="drawer_category_name_error" tools:ignore="MissingTranslation">Enter a unique, non-empty name</string>
+    <string name="drawer_category_page" tools:ignore="MissingTranslation">Category page %1$d of %2$d</string>
+    <string name="drawer_category_icon" tools:ignore="MissingTranslation">Change icon</string>
+    <string name="drawer_category_folder" tools:ignore="MissingTranslation">Folder</string>
+    <string name="drawer_category_rename" tools:ignore="MissingTranslation">Rename</string>
+    <string name="drawer_category_move_left" tools:ignore="MissingTranslation">Move left</string>
+    <string name="drawer_category_move_right" tools:ignore="MissingTranslation">Move right</string>
+    <string name="drawer_category_move_earlier" tools:ignore="MissingTranslation">Move earlier</string>
+    <string name="drawer_category_move_later" tools:ignore="MissingTranslation">Move later</string>
+    <string name="drawer_category_sort_alphabetically" tools:ignore="MissingTranslation">Sort A–Z</string>
+    <string name="drawer_category_sort_message" tools:ignore="MissingTranslation">Apps in this category will return to alphabetical order.</string>
+    <string name="drawer_category_move" tools:ignore="MissingTranslation">Move to category</string>
+    <string name="drawer_category_move_app" tools:ignore="MissingTranslation">Move %1$s to category</string>
+    <string name="drawer_category_automatic" tools:ignore="MissingTranslation">Use automatic category</string>
+    <string name="drawer_drag_home" tools:ignore="MissingTranslation">Home screen</string>
+    <string name="drawer_category_moved" tools:ignore="MissingTranslation">Moved %1$s to %2$s</string>
+    <string name="drawer_category_empty" tools:ignore="MissingTranslation">No apps here yet. Hold an app and choose Move to category.</string>
+    <string name="drawer_category_games" tools:ignore="MissingTranslation">Games</string>
+    <string name="drawer_category_social" tools:ignore="MissingTranslation">Social</string>
+    <string name="drawer_category_messaging" tools:ignore="MissingTranslation">Messaging</string>
+    <string name="drawer_category_music" tools:ignore="MissingTranslation">Music &amp; audio</string>
+    <string name="drawer_category_video" tools:ignore="MissingTranslation">Video</string>
+    <string name="drawer_category_photos" tools:ignore="MissingTranslation">Photos &amp; camera</string>
+    <string name="drawer_category_productivity" tools:ignore="MissingTranslation">Productivity</string>
+    <string name="drawer_category_news" tools:ignore="MissingTranslation">News &amp; reading</string>
+    <string name="drawer_category_maps" tools:ignore="MissingTranslation">Maps &amp; travel</string>
+    <string name="drawer_category_shopping" tools:ignore="MissingTranslation">Shopping</string>
+    <string name="drawer_category_finance" tools:ignore="MissingTranslation">Finance</string>
+    <string name="drawer_category_health" tools:ignore="MissingTranslation">Health &amp; fitness</string>
+    <string name="drawer_category_internet" tools:ignore="MissingTranslation">Internet</string>
+    <string name="drawer_category_tools" tools:ignore="MissingTranslation">Tools &amp; system</string>
+    <string name="drawer_category_other" tools:ignore="MissingTranslation">Other</string>
+
+    <!-- Misc -->
+    <string name="pref_default_launcher_title">Default launcher</string>
+    <string name="pref_restart_title">Restart</string>
+    <string name="pref_restart_summary">Restart the launcher</string>
+</resources>

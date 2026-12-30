@@ -75,7 +75,7 @@ import androidx.annotation.UiThread;
 import androidx.annotation.VisibleForTesting;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 
-import app.murinelauncher.icons.NotificationBadgeCounter;
+import app.r4llauncher.icons.NotificationBadgeCounter;
 
 import com.android.launcher3.accessibility.BaseAccessibilityDelegate;
 import com.android.launcher3.dot.DotInfo;

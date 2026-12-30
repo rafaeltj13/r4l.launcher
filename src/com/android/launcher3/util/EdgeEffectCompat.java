@@ -22,7 +22,7 @@ import android.widget.EdgeEffect;
 
 import com.android.launcher3.Utilities;
 
-import app.murinelauncher.ui.StretchEdgeEffect;
+import app.r4llauncher.ui.StretchEdgeEffect;
 
 /**
  * Extension of {@link EdgeEffect} to allow backwards compatibility

@@ -20,7 +20,7 @@ import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.os.UserHandle
-import app.murinelauncher.icons.IconPackManager
+import app.r4llauncher.icons.IconPackManager
 import com.android.launcher3.Flags
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.dagger.ApplicationContext

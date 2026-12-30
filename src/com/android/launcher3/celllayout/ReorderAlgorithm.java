@@ -30,7 +30,7 @@ import java.util.List;
 import java.util.Map.Entry;
 import java.util.stream.Collectors;
 
-import app.murinelauncher.widget.smartspace.SmartspaceMode;
+import app.r4llauncher.widget.smartspace.SmartspaceMode;
 
 /**
  * Contains the logic of a reorder.

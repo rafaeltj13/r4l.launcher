@@ -29,6 +29,15 @@
     public static **[] values();
     public static ** valueOf(java.lang.String);
 }
+# LauncherPrefs persists enum constant names as SharedPreferences strings.
+-keep enum app.r4llauncher.** { *; }
+-keep enum com.android.launcher3.** { *; }
+-keep class app.r4llauncher.** extends androidx.preference.Preference {
+    public <init>(...);
+}
+-keep class com.android.settingslib.widget.** extends androidx.preference.Preference {
+    public <init>(...);
+}
 -keepclassmembers class * implements android.os.Parcelable {
   public static final ** CREATOR;
 }

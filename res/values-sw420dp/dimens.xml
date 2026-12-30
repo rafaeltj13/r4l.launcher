@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Scaled 1.4x from 300dp base (replaces sdp AAR) -->
+    <dimen name="r4l_drawer_padding_phone">25.2dp</dimen>
+    <dimen name="r4l_search_widget_height">58.8dp</dimen>
+    <dimen name="r4l_search_plate_height">47.6dp</dimen>
+    <dimen name="r4l_search_container_padding">5.6dp</dimen>
+    <dimen name="r4l_search_buttons_padding">5.6dp</dimen>
+    <dimen name="r4l_search_provider_icon_size">23.8dp</dimen>
+    <dimen name="r4l_search_bar_icons_size">23.8dp</dimen>
+    <dimen name="r4l_clock_padding_start">14dp</dimen>
+    <dimen name="r4l_clock_date_margin_top">1.4dp</dimen>
+</resources>

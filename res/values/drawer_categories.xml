@@ -13,7 +13,7 @@
     <!-- M3 Expressive toggle icon button: round at rest, a 12 dp rounded square when selected
          (concentric with the bar's 20 dp corners), and a tighter square while pressed. The 40 dp
          visible shape keeps its 48 dp touch target. -->
-    <style name="Widget.MurineCategories.CategoryButton" parent="Widget.Material3Expressive.Button.IconButton">
+    <style name="Widget.R4lCategories.CategoryButton" parent="Widget.Material3Expressive.Button.IconButton">
         <item name="android:minWidth">48dp</item>
         <item name="android:minHeight">48dp</item>
         <item name="android:paddingLeft">8dp</item>
@@ -29,7 +29,7 @@
         <!-- The filled-button base would ripple in onPrimary over a surface it doesn't paint. -->
         <item name="rippleColor">@color/drawer_category_button_ripple</item>
     </style>
-    <style name="ThemeOverlay.MurineCategories.CategoryButton" parent="">
-        <item name="materialButtonStyle">@style/Widget.MurineCategories.CategoryButton</item>
+    <style name="ThemeOverlay.R4lCategories.CategoryButton" parent="">
+        <item name="materialButtonStyle">@style/Widget.R4lCategories.CategoryButton</item>
     </style>
 </resources>

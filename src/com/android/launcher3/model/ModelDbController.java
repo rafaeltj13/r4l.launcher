@@ -121,7 +121,7 @@ public class ModelDbController {
     }
 
     private synchronized void createDbIfNotExists() {
-        if (app.murinelauncher.backup.BackupHelper.isRestoreBlocked()) {
+        if (app.r4llauncher.backup.BackupHelper.isRestoreBlocked()) {
             throw new IllegalStateException("Launcher restore requires restart recovery");
         }
         if (mOpenHelper == null) {
@@ -144,7 +144,7 @@ public class ModelDbController {
 
     protected DatabaseHelper createDatabaseHelper(boolean forMigration, String dbFile) {
         boolean existed = mContext.getDatabasePath(dbFile).exists();
-        if (!existed && app.murinelauncher.backup.BackupHelper.isRestoreActive()
+        if (!existed && app.r4llauncher.backup.BackupHelper.isRestoreActive()
                 && !forMigration) {
             throw new IllegalStateException("Restored active database is missing");
         }
@@ -158,7 +158,7 @@ public class ModelDbController {
         // This way, we will try to create a table every time after crash, so the device
         // would eventually be able to recover.
         if (!tableExists(databaseHelper.getReadableDatabase(), Favorites.TABLE_NAME)) {
-            if (app.murinelauncher.backup.BackupHelper.isRestoreActive()
+            if (app.r4llauncher.backup.BackupHelper.isRestoreActive()
                     || (existed && hasUserData(databaseHelper.getReadableDatabase()))) {
                 databaseHelper.close();
                 throw new IllegalStateException("Existing launcher database is missing favorites");
@@ -278,8 +278,8 @@ public class ModelDbController {
      */
     @WorkerThread
     public void removeGhostWidgets() {
-        if (app.murinelauncher.backup.BackupHelper.isRestoreActive()
-                || app.murinelauncher.backup.BackupHelper.isRestoreBlocked()) {
+        if (app.r4llauncher.backup.BackupHelper.isRestoreActive()
+                || app.r4llauncher.backup.BackupHelper.isRestoreBlocked()) {
             return;
         }
         createDbIfNotExists();
@@ -348,7 +348,7 @@ public class ModelDbController {
             ModelDelegate modelDelegate) throws Exception {
         createDbIfNotExists();
         if (isThereExistingDb()) {
-            if (app.murinelauncher.backup.BackupHelper.isRestoreActive()) {
+            if (app.r4llauncher.backup.BackupHelper.isRestoreActive()) {
                 throw new IllegalStateException("Restored database cannot seed defaults");
             }
             new DeviceGridState(mIdp).writeToPrefsSync(mContext);
@@ -574,7 +574,7 @@ public class ModelDbController {
                 mPrefs.removeSyncChecked(getEmptyDbCreatedKey());
                 return;
             }
-            if (app.murinelauncher.backup.BackupHelper.isRestoreActive()) {
+            if (app.r4llauncher.backup.BackupHelper.isRestoreActive()) {
                 throw new IllegalStateException("Restored database cannot seed defaults");
             }
             Log.d(TAG, "loading default workspace");

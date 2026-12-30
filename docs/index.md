@@ -122,7 +122,7 @@ title: Home
     </div>
     <div class="compat-details">
       <h3>Make your own icon shape</h3>
-      <p>Pick a preset, draw your own shape or import an SVG, then send it straight to Murine Launcher
+      <p>Pick a preset, draw your own shape or import an SVG, then send it straight to r4l.launcher
         (<strong>Settings &rsaquo; Icons &rsaquo; Icon shape &rsaquo; Custom</strong>).</p>
       <a href="{{ '/icon-shapes/' | relative_url }}" class="btn-filled">
         <span class="material-symbols-outlined">&#xE602;</span> <!-- shapes -->

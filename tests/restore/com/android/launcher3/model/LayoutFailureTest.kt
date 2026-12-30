@@ -8,9 +8,9 @@ import android.app.Application
 import android.content.Context
 import android.content.ContextWrapper
 import android.database.sqlite.SQLiteDatabase
-import app.murinelauncher.backup.BackupHelper
-import app.murinelauncher.backup.BackupValidation
-import app.murinelauncher.backup.RestoreReliabilityTest
+import app.r4llauncher.backup.BackupHelper
+import app.r4llauncher.backup.BackupValidation
+import app.r4llauncher.backup.RestoreReliabilityTest
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherApplication
 import com.android.launcher3.LauncherFiles
@@ -92,7 +92,7 @@ class LayoutFailureTest {
         mainPrefs.parentFile!!.mkdirs()
         BackupValidation.writePreferences(mainPrefs, mapOf("original" to "old preferences"))
         val original = context.getDatabasePath("launcher.db").readBytes() to mainPrefs.readBytes()
-        val staging = File(context.filesDir, "murine_restore_staging").apply { mkdir() }
+        val staging = File(context.filesDir, "r4l_restore_staging").apply { mkdir() }
         helper("incoming.db").use {
             favorites(it.writableDatabase)
             it.writableDatabase.execSQL("UPDATE favorites SET title='restored layout'")
@@ -141,7 +141,7 @@ class LayoutFailureTest {
             BackupHelper.commitRestore(context)
             assertFalse(saved.exists())
             assertFalse(BackupHelper.isRestoreActive())
-            assertFalse(File(context.filesDir, "murine_restore_staging").exists())
+            assertFalse(File(context.filesDir, "r4l_restore_staging").exists())
         }
     }
 

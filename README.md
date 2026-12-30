@@ -10,38 +10,50 @@ Built on [Murine Launcher](https://github.com/alesimula/Murine-launcher) and AOS
 
 - Optional category tabs with local sorting, editable groups, and swipe navigation.
 - A center search action that expands over the category bar, above the keyboard.
-- Home-screen grids, widgets, icon packs, gestures, and launcher backups inherited from Murine.
-- Android 8 and above. Blur effects need Android 12 and device support.
+- Home-screen grids, widgets, icon packs, gestures, and launcher backups.
+- Android 12 and above (minSdk 31). Blur effects depend on device/ROM support.
 
 Category tabs and bottom search are off by default. Enable them in **Launcher settings → App drawer**.
 
-## Build
+## Build & Install on Phone
 
 Use JDK 21 and Android SDK platform `android-37.2`.
+
+### One-command phone install (recommended)
+
+The `phone` build type (`io.github.rafaeltj13.r4llauncher`) is R8-minified, resource-shrunk,
+DEX-compressed, and debuggable so automated `adb run-as` backups work before every update:
+
+```sh
+./scripts/install-phone.sh
+# or:
+./gradlew deployPhone
+```
+
+The script automatically discovers `adb`, checks `~/.config/r4l-launcher/signing.properties`,
+backs up existing launcher data to `~/r4l-launcher-backups/`, builds
+`:assembleAospWithoutQuickstepPhone`, installs in place with `adb install -r` (never uninstalls
+or clears data), and verifies the database and preferences remain intact.
+
+### Shared signing key across machines
+
+Keep the personal signing directory outside git at `~/.config/r4l-launcher/` (`r4l-launcher.jks`
++ `signing.properties`, using relative `storeFile=r4l-launcher.jks`). Copy that directory verbatim
+to any other machine (e.g. laptop ↔ desktop) so updates from either machine always match:
+
+```sh
+scp -r ~/.config/r4l-launcher <user>@<other-host>:~/.config/
+```
+
+### Unit tests and debug build
 
 ```sh
 ./gradlew :testAospWithoutQuickstepDebugUnitTest :assembleAospWithoutQuickstepDebug
 ```
 
-The debug APK is in `build/outputs/apk/aospWithoutQuickstep/debug/`.
+The debug APK (`io.github.rafaeltj13.r4llauncher.debug`) is in `build/outputs/apk/aospWithoutQuickstep/debug/`.
+The phone APK (`io.github.rafaeltj13.r4llauncher`) is in `build/outputs/apk/aospWithoutQuickstep/phone/`.
 See [FORK.md](FORK.md) for installation, behavior, maintenance, and device validation.
-
-whisper.cpp is a git submodule built from source, so clone with `git clone --recurse-submodules`
-(or run `git submodule update --init` in an existing checkout). Building it needs the Android NDK
-(28.2.13676358) and CMake 3.22.1 from the SDK manager.
-
-## Voice search
-
-The search bar's microphone can transcribe speech on the device, with no network access: tap it,
-speak, and the words land in the search field with the matching apps. The web is only searched if
-you submit the query yourself.
-
-Speech recognition runs [whisper.cpp](https://github.com/ggml-org/whisper.cpp) with the speech
-models published by FUTO for its voice input: OpenAI Whisper fine-tuned for short dictations,
-released under the Apache 2.0 license. The launcher does not include or redistribute the models.
-From *Settings → Search → Voice search*, your browser downloads the model from FUTO's server, then
-you import it; the launcher itself has no internet permission. The model is loaded only while
-transcribing, and the audio is never stored. The system speech recognizer is still available.
 
 ## Local backup and recovery
 
@@ -79,6 +91,5 @@ Original copyright notices, [LICENSE](LICENSE), and [NOTICE](NOTICE) are retaine
 Inherited preview art is by [Miikrowelle](https://miikrowelle.straw.page).
 Some icons come from [Lets Icons by sadik sajid](https://www.figma.com/community/plugin/1551156216287797438).
 
-Dependencies include [Recovery](https://github.com/alesimula/Recovery),
-[murine-aircompressor](https://github.com/alesimula/murine-aircompressor), and
-[murine-sdp](https://github.com/alesimula/murine-sdp).
+Dependencies include [Recovery](https://github.com/alesimula/Recovery) and
+[murine-aircompressor](https://github.com/alesimula/murine-aircompressor).

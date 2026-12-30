@@ -84,7 +84,7 @@ import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 
-import app.murinelauncher.util.Constants;
+import app.r4llauncher.util.Constants;
 
 /**
  * Class for handling clicks on workspace and all-apps items

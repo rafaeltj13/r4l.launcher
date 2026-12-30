@@ -56,10 +56,10 @@ import com.android.launcher3.testing.TestLogging;
 import com.android.launcher3.testing.shared.TestProtocol;
 import com.android.launcher3.util.TouchUtil;
 
-import app.murinelauncher.receiver.ScreenOffAdminReceiver;
-import app.murinelauncher.service.MurineAccessibilityService;
-import app.murinelauncher.settings.SettingsHomeFragment;
-import app.murinelauncher.widget.accessibility.AlertDialogSheet;
+import app.r4llauncher.receiver.ScreenOffAdminReceiver;
+import app.r4llauncher.service.R4lAccessibilityService;
+import app.r4llauncher.settings.SettingsHomeFragment;
+import app.r4llauncher.widget.accessibility.AlertDialogSheet;
 
 /**
  * Helper class to handle touch on empty space in workspace and show options popup on long press
@@ -236,7 +236,7 @@ public class WorkspaceTouchListener extends GestureDetector.SimpleOnGestureListe
 
     private void lockScreen() {
         if (Utilities.ATLEAST_P) {
-            var accessibility = MurineAccessibilityService.INSTANCE;
+            var accessibility = R4lAccessibilityService.INSTANCE;
             if (accessibility != null) {
                 accessibility.performGlobalAction(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN);
             } else if (!LauncherPrefs.ACCESSIBILITY_DISCLOSURE_ACCEPTED.get(mLauncher)) {

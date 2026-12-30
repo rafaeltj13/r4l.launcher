@@ -28,7 +28,7 @@ noindex: true    # and out of search engines
 @media (max-width: 640px) { .lang-table { font-size: .88rem; } .lang-table th, .lang-table td { padding: .6rem .55rem; } }
 </style>
 
-The launcher's own strings live in `strings_murine.xml`. Everything inherited from
+The launcher's own strings live in `strings_r4l.xml`. Everything inherited from
 AOSP Launcher3 is translated upstream into 85 locales and is not tracked here.
 
 <div class="lang-scroll">
@@ -46,7 +46,7 @@ AOSP Launcher3 is translated upstream into 85 locales and is not tracked here.
   {% for lang in site.data.languages.languages %}
     {% assign pct = lang.strings | times: 100.0 | divided_by: site.data.languages.total %}
     {% if lang.code == 'en' %}{% assign dir = 'values' %}{% else %}{% assign dir = 'values-' | append: lang.code %}{% endif %}
-    {% assign strings_url = 'https://github.com/' | append: site.github_repo | append: '/blob/main/res/' | append: dir | append: '/strings_murine.xml' %}
+    {% assign strings_url = 'https://github.com/' | append: site.github_repo | append: '/blob/main/res/' | append: dir | append: '/strings_r4l.xml' %}
     <tr>
       <td>
         <a href="{{ strings_url }}" class="lang-link">
@@ -99,7 +99,7 @@ AOSP Launcher3 is translated upstream into 85 locales and is not tracked here.
 
 ## Helping out
 
-Click any language above to open its `strings_murine.xml`, then modify or create one and create
+Click any language above to open its `strings_r4l.xml`, then modify or create one and create
 a pull request (or just send it to me).
 That counts as a review in itself: going through the file to fix the awkward strings means
 someone who speaks the language has read it, so it gets marked ✅ unless you say otherwise.
@@ -109,5 +109,5 @@ Read through one and found nothing worth changing? That is still a review. Just
 <a href="#contact" onclick="openContactModal(); return false;">contact me</a> saying which
 language you checked and it gets marked accordingly, no pull request needed.
 
-To add a language that is not listed, copy `res/values/strings_murine.xml` into a new
+To add a language that is not listed, copy `res/values/strings_r4l.xml` into a new
 `res/values-<code>/` folder and translate it there.

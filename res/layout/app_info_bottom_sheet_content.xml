@@ -43,7 +43,7 @@
                 android:layout_centerVertical="true"
                 android:src="@drawable/gm_edit_24"
                 android:tint="?android:attr/textColorPrimary"
-                android:background="@drawable/murine_search_btn_ripple"
+                android:background="@drawable/r4l_search_btn_ripple"
                 android:contentDescription="@string/app_info_edit_label"
                 android:scaleType="centerInside"
                 android:padding="12dp"/>
@@ -57,7 +57,7 @@
                 android:layout_centerVertical="true"
                 android:src="@drawable/ic_app_lock_unlocked"
                 android:tint="?android:attr/textColorPrimary"
-                android:background="@drawable/murine_search_btn_ripple"
+                android:background="@drawable/r4l_search_btn_ripple"
                 android:contentDescription="@string/locked_apps_label"
                 android:scaleType="centerInside"
                 android:visibility="gone"
@@ -71,7 +71,7 @@
                 android:layout_centerVertical="true"
                 android:src="@drawable/ic_setting"
                 android:tint="?android:attr/textColorPrimary"
-                android:background="@drawable/murine_search_btn_ripple"
+                android:background="@drawable/r4l_search_btn_ripple"
                 android:contentDescription="@string/app_info_drop_target_label"
                 android:scaleType="centerInside"
                 android:padding="12dp"/>

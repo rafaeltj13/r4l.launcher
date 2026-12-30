@@ -61,7 +61,7 @@ import com.android.launcher3.util.EdgeEffectCompat;
 import com.android.launcher3.util.IntSet;
 import com.android.launcher3.util.Thunk;
 
-import app.murinelauncher.ui.StretchEdgeEffect;
+import app.r4llauncher.ui.StretchEdgeEffect;
 import com.android.launcher3.views.ActivityContext;
 
 import java.util.ArrayList;

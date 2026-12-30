@@ -72,7 +72,7 @@ import com.android.launcher3.states.StateAnimationConfig;
 import com.android.launcher3.util.DynamicResource;
 import com.android.systemui.plugins.ResourceProvider;
 
-import app.murinelauncher.graphics.WorkspaceBlurUtils;
+import app.r4llauncher.graphics.WorkspaceBlurUtils;
 
 /**
  * Manages the animations between each of the workspace states.

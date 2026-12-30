@@ -422,7 +422,7 @@
 
   // ---------- state ----------
 
-  const STORE = 'murine-shape-editor';
+  const STORE = 'r4l-shape-editor';
   let shapes, active = 0, mode = 'edit', sel = -1, drag = null, sliding = false;
   let turnTyping = false; // the rotation pill shows a number field instead of the slider
   let pillView = 'pos'; // which half of the Move pill is open: the centre point's position, or 'rot'ation
@@ -597,7 +597,7 @@
   }
   // Same path with the separators the launcher's parser also accepts: "M9.38,59.57L.5,-.97Z".
   const compactPath = (d) => d.replace(/ ?([MLCZ]) ?/g, '$1').replace(/ /g, ',').replace(/(^|[^\d])0\./g, '$1.');
-  const IMPORT = 'murine-home://icon-shape?shape='; // the app side doesn't exist yet; it must validate the path
+  const IMPORT = 'r4l-launcher://icon-shape?shape=';
 
   // Built after every change, so a click can copy or open them without waiting.
   let links = { edit: '', import: '' }, linkRun = 0;
@@ -1317,7 +1317,7 @@
   });
   document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.se-corner-wrap')) $('se-corner-pick').hidden = true; });
   // "Hide tools" above the editor: the canvas without anything floating over it. Remembered on this browser.
-  const TOOLS = 'murine-shape-editor-bare';
+  const TOOLS = 'r4l-shape-editor-bare';
   const bare = (on) => {
     document.querySelector('.se-stage').classList.toggle('se-bare', on);
     $('se-tools-toggle').setAttribute('aria-pressed', on);
@@ -1347,7 +1347,7 @@
     render();
   };
   // The legend's toggle shows the two values as number fields instead of sliders. Remembered on this browser.
-  const TYPED = 'murine-shape-editor-typed';
+  const TYPED = 'r4l-shape-editor-typed';
   const typedValues = () => $('se-corner-set').classList.contains('se-typed');
   const typed = (on) => {
     $('se-corner-set').classList.toggle('se-typed', on);
@@ -2079,7 +2079,7 @@
   // Kept in this browser only (localStorage), in the editor's own JSON, the same an edit link holds:
   // [{ name, shapes, whole? }], checked with cleanShape and cleanWhole when read back, like a link. A built-in
   // outline is saved as a plain path, so a saved shape doesn't depend on the presets staying as they are.
-  const SAVED = 'murine-shape-editor-saved';
+  const SAVED = 'r4l-shape-editor-saved';
   const EMPTY = 'Nothing saved yet. Save a shape, or the whole shape, from its card under the editor: it stays in this browser.';
   const clone = (o) => JSON.parse(JSON.stringify(o));
   const esc = (t) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

@@ -54,7 +54,7 @@ import com.android.launcher3.views.ActivityContext;
 
 import android.icu.text.Collator;
 
-import app.murinelauncher.drawer.DrawerCategoryTheme;
+import app.r4llauncher.drawer.DrawerCategoryTheme;
 import com.google.android.material.color.MaterialColors;
 
 import java.util.ArrayList;

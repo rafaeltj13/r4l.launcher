@@ -10,19 +10,32 @@ The project and GitHub fork are named **r4l.launcher**. The local checkout is
 `/home/rafaelm/Documents/code/r4l.launcher`, and `origin` points to
 `https://github.com/rafaeltj13/r4l.launcher.git`.
 
-App labels, adaptive/legacy/themed icons, store artwork, README, and the bundled website
-use the R4L identity. See [brand assets and generation prompts](image/brand/README.md).
-The existing application ID, implementation packages, stored keys, and `.rat` backup
-format are retained. A build signed with the same key can update Murine Categories while
-preserving categories, home-screen layout, widgets, and settings. The `murine-home` icon
-shape scheme remains compatible with the inherited editor. The crash screen no longer
-points users at the upstream developer's email.
+App labels, adaptive/legacy/themed icons, store artwork, README, package ID, implementation
+packages, resource names, and the bundled website use the `r4l.launcher` identity.
+See [brand assets and generation prompts](image/brand/README.md).
+The application ID is `io.github.rafaeltj13.r4llauncher` (with `.debug` only on the `debug`
+build type) and the custom icon-shape import scheme is `r4l-launcher://icon-shape`.
+Legacy `.rat` backups from `io.github.rafaeltj13.murine.debug` still restore cleanly:
+`BackupHelper` maps `app.murinelauncher.ICON_OVERRIDE_DATABASE.xml`, legacy
+`pref_smartspace_mode` enum names (`MURINE_CLOCK` / `MURINE_GLANCE`), and custom widget
+provider components in `favorites.appWidgetProvider`.
+The crash screen no longer points users at the upstream developer's email.
 
 ## Install and configure
 
-The standard build is `aospWithoutQuickstepDebug`. It needs no root access and installs
-as **r4l.launcher**, package `io.github.rafaeltj13.murine.debug`, alongside Murine.
-Installing it does not change your default launcher or import another launcher's data.
+For daily phone use, run `./scripts/install-phone.sh` (or `./gradlew deployPhone`).
+This uses the `phone` build type (`io.github.rafaeltj13.r4llauncher`), which is R8-minified,
+resource-shrunk, DEX-compressed, and debuggable so `adb run-as` backups run automatically
+before every in-place update. Signing reads `~/.config/r4l-launcher/signing.properties`
+(outside git, relative `storeFile=r4l-launcher.jks`), so copying that directory between
+machines guarantees compatible updates.
+
+Size optimizations remove `murine-sdp` (replacing the 7 used dimensions locally across
+5 `sw*dp` buckets), duplicate direct root dependencies (`palette-ktx`, `core-animation`),
+and unused `SettingsLib` widget submodules (`FooterPreference`, `TopIntroPreference`), while
+keeping all shipped languages and `murine-aircompressor` for `.rat` backup compatibility.
+
+Installing does not change your default launcher or import another launcher's data.
 Use Android's default Home app settings when you are ready to switch.
 
 In launcher settings, open **App drawer**:
@@ -240,7 +253,7 @@ revision was verified with the APK build and artwork inspection.
 
 - `:testAospWithoutQuickstepDebugUnitTest` passed all 33 tests with no failures or errors.
 - `:assembleAospWithoutQuickstepDebug` produced `r4l.launcher-aosp-withoutQuickstep-debug.apk`.
-- Compiled APK metadata retains `io.github.rafaeltj13.murine.debug`, min SDK 26, and target SDK 37.
+- Compiled APK metadata uses `io.github.rafaeltj13.r4llauncher`, min SDK 31, and target SDK 37.
 - All 81 localized app-name resources, the main application label, and the Quickstep label use `r4l.launcher`.
 - AAPT2 verified the final APK label and decoded the compiled adaptive foreground, monochrome, and legacy vectors.
 - A full debug assemble also passed after moving the checkout to `r4l.launcher`.
@@ -307,10 +320,10 @@ upstream on a separate branch, then re-run the unit tests, build, and drawer che
 using it as your daily launcher.
 
 The model, classifier, persistence adapter, category dialogs, and tab controller live in
-`src/app/murinelauncher/drawer/`. Feature changes in inherited code cover preferences, drawer layout/filtering, IME handling,
+`src/app/r4llauncher/drawer/`. Feature changes in inherited code cover preferences, drawer layout/filtering, IME handling,
 and app shortcuts. Branding changes also update labels, icons, backup filenames, crash
 contact display, build naming, store metadata, and the bundled website.
-New strings are in the English and Italian `strings_murine.xml` files; other locales fall
+New strings are in the English and Italian `strings_r4l.xml` files; other locales fall
 back to English for these strings. Missing-translation lint is suppressed only for these
 new entries, following the upstream English-and-Italian-first localization policy.
 

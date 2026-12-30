@@ -62,7 +62,7 @@ import com.android.launcher3.widget.WidgetImageView;
 
 import java.util.List;
 
-import app.murinelauncher.widget.smartspace.SmartspaceMode;
+import app.r4llauncher.widget.smartspace.SmartspaceMode;
 
 /**
  * Class to handle long-clicks on workspace items and start drag as a result.

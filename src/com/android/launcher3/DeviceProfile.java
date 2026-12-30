@@ -51,7 +51,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 import androidx.core.content.res.ResourcesCompat;
 
-import app.murinelauncher.settings.prefs.LabelVisibility;
+import app.r4llauncher.settings.prefs.LabelVisibility;
 
 import com.android.launcher3.CellLayout.ContainerType;
 import com.android.launcher3.DevicePaddings.DevicePadding;
@@ -1587,7 +1587,7 @@ public class DeviceProfile {
             allAppsLeftRightMargin = Math.max(1, (availableWidthPx - usedWidth) / 2);
         } else if (!mIsResponsiveGrid) {
             // New logic - uses sdp library and returns
-            int sdpBasePadding = (int) (res.getDimensionPixelSize(R.dimen.murine_drawer_padding_phone) * mDrawerPaddingScale);
+            int sdpBasePadding = (int) (res.getDimensionPixelSize(R.dimen.r4l_drawer_padding_phone) * mDrawerPaddingScale);
             allAppsPadding.left = allAppsPadding.right = sdpBasePadding;
             return;
             // Old logic - does not return and continues below

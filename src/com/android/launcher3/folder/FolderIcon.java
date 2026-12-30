@@ -46,7 +46,7 @@ import android.widget.FrameLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import app.murinelauncher.icons.NotificationBadgeCounter;
+import app.r4llauncher.icons.NotificationBadgeCounter;
 
 import com.android.app.animation.Interpolators;
 import com.android.launcher3.Alarm;

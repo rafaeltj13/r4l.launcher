@@ -141,8 +141,8 @@ public class InvariantDeviceProfile {
     private static final String RES_GRID_NUM_ROWS = "grid_num_rows";
     private static final String RES_GRID_NUM_COLUMNS = "grid_num_columns";
     private static final String RES_GRID_ICON_SIZE_DP = "grid_icon_size_dp";
-    public static final String DYNAMIC_GRID_SIZE_NAME = "murine_grid";
-    public static final String DYNAMIC_GRID_SIZE_NAME_TABLET = "murine_grid_tablet";
+    public static final String DYNAMIC_GRID_SIZE_NAME = "r4l_grid";
+    public static final String DYNAMIC_GRID_SIZE_NAME_TABLET = "r4l_grid_tablet";
 
     private final DisplayController mDisplayController;
     private final WindowManagerProxy mWMProxy;

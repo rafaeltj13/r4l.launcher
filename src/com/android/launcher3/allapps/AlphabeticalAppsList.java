@@ -33,7 +33,7 @@ import android.text.SpannableString;
 import android.text.style.ImageSpan;
 import android.util.Log;
 
-import app.murinelauncher.settings.hiddenapps.HiddenAppsRepository;
+import app.r4llauncher.settings.hiddenapps.HiddenAppsRepository;
 
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;

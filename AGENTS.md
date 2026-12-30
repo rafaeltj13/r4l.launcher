@@ -204,8 +204,16 @@ the new APK.** This covers settings, home-screen layout, widgets and drawer cate
 backup fails or is empty, stop and tell the maintainer; do not install.
 
 ```bash
+# Preferred: automated backup, build, in-place install, and post-install check
+./scripts/install-phone.sh
+# or:
+./gradlew deployPhone
+```
+
+Manual backup reference:
+```bash
 set -euo pipefail
-PKG=io.github.rafaeltj13.murine.debug
+PKG=io.github.rafaeltj13.r4llauncher
 OUT="$HOME/r4l-launcher-backups/$(date +%F-%H%M%S)"
 (umask 077; mkdir -p "$OUT")
 # Settings live in both normal and device-protected storage.
@@ -537,17 +545,17 @@ Optional Jetpack Compose support:
    - Use string resources (no hardcoded strings)
    - Support RTL (right-to-left) languages
    - Test with different locales
-   - The app's own strings live in `res/values/strings_murine.xml`. The rest of
+   - The app's own strings live in `res/values/strings_r4l.xml`. The rest of
      `res/values/strings.xml` is inherited from AOSP Launcher3 and translated upstream,
-     so only `strings_murine.xml` is ours to maintain
+     so only `strings_r4l.xml` is ours to maintain
    - **New strings start as English + Italian only.** When adding strings for a new feature,
-     write `res/values/strings_murine.xml` and `res/values-it/strings_murine.xml` and stop there.
+     write `res/values/strings_r4l.xml` and `res/values-it/strings_r4l.xml` and stop there.
      The other languages are filled in later, in one pass, when the wording has settled and the
      maintainer explicitly asks for it. Do not translate a feature's strings into every shipped
      language unprompted
    - **Read `docs/_data/languages.yml` before adding or changing any string.** It lists every
      language currently shipped; each of them eventually needs the new string in its own
-     `res/values-<code>/strings_murine.xml`, and until then that language falls back to English
+     `res/values-<code>/strings_r4l.xml`, and until then that language falls back to English
      for the new text. Changing the *wording* of an existing string is different: update every
      language that already has it, since a stale translation is worse than a missing one
    - **Every translated file mirrors the base file's structure.** Same string order, same blank

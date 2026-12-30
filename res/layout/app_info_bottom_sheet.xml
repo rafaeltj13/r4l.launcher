@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<app.murinelauncher.widget.appinfo.AppInfoBottomSheet
+<app.r4llauncher.widget.appinfo.AppInfoBottomSheet
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:orientation="vertical"
     android:layout_width="match_parent"
@@ -9,4 +9,4 @@
 
     <include layout="@layout/app_info_bottom_sheet_content" />
 
-</app.murinelauncher.widget.appinfo.AppInfoBottomSheet>
+</app.r4llauncher.widget.appinfo.AppInfoBottomSheet>

@@ -156,7 +156,7 @@ constructor(
             }
         }
 
-        // Murine smartspace mode changes
+        // r4l.launcher smartspace mode changes
         val smartspaceModeChanges = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (LauncherPrefs.SMARTSPACE_MODE.sharedPrefKey == key) model.forceReload()
         }

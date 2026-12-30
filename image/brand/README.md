@@ -42,5 +42,5 @@ magick image/brand/r4l-launcher-cover.png -resize 1024x500 -background '#1D242B'
 
 ## Compatibility
 
-The public project name is `r4l.launcher`. The existing `io.github.rafaeltj13.murine` application ID, implementation packages, preference keys, backup format, and `murine-home` import scheme remain unchanged. A build signed with the existing key can update the installed launcher and retain its data. Original upstream copyright notices and dependency names remain intact.
+The public project name is `r4l.launcher`. The application ID is `io.github.rafaeltj13.r4llauncher` (with `.debug` only on `debug` builds), implementation packages live under `app.r4llauncher`, and the icon shape import scheme is `r4l-launcher://icon-shape`. Legacy `.rat` backups from `io.github.rafaeltj13.murine.debug` still restore cleanly. Original upstream copyright notices remain intact.
 

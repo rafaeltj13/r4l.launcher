@@ -48,7 +48,7 @@ import com.android.launcher3.util.PackageUserKey;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.Snackbar;
 import com.android.launcher3.widget.WidgetsBottomSheet;
-import app.murinelauncher.widget.appinfo.AppInfoBottomSheet;
+import app.r4llauncher.widget.appinfo.AppInfoBottomSheet;
 import com.android.launcher3.BaseActivity;
 import com.android.launcher3.widget.picker.model.data.WidgetPickerData;
 
@@ -163,8 +163,8 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
             @Override
             public void onClick(View clicked) {
                 dismissTaskMenuView();
-                app.murinelauncher.drawer.CategoryDialogs.assign(context.asContext(),
-                        new app.murinelauncher.drawer.CategoryRepository(context.asContext()),
+                app.r4llauncher.drawer.CategoryDialogs.assign(context.asContext(),
+                        new app.r4llauncher.drawer.CategoryRepository(context.asContext()),
                         (com.android.launcher3.model.data.AppInfo) item);
             }
         };

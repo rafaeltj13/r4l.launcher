@@ -28,9 +28,9 @@ import com.android.launcher3.util.TraceHelper
 import com.android.launcher3.util.ViewOnDrawExecutor
 import java.util.function.Predicate
 import android.content.ComponentName
-import app.murinelauncher.widget.smartspace.GlanceWidgetPlugin
-import app.murinelauncher.widget.smartspace.MurineClockWidgetPlugin
-import app.murinelauncher.widget.smartspace.SmartspaceMode
+import app.r4llauncher.widget.smartspace.GlanceWidgetPlugin
+import app.r4llauncher.widget.smartspace.R4lClockWidgetPlugin
+import app.r4llauncher.widget.smartspace.SmartspaceMode
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.widget.custom.CustomWidgetManager
 import com.android.launcher3.celllayout.CellLayoutLayoutParams
@@ -305,7 +305,7 @@ class ModelCallbacks(private var launcher: Launcher) : BgDataModel.Callbacks {
             findExistingSmartspaceInBgModel(firstScreenId, arrayOf(GOOGLE_SMARTSPACE_CN))?.let {
                 launcher.modelWriter.deleteWidgetInfo(it, launcher.appWidgetHolder, "smartspace discontinued")
             }
-            LauncherPrefs.get(launcher).put(LauncherPrefs.SMARTSPACE_MODE, SmartspaceMode.MURINE_GLANCE)
+            LauncherPrefs.get(launcher).put(LauncherPrefs.SMARTSPACE_MODE, SmartspaceMode.GLANCE)
             return
         }
 
@@ -327,7 +327,7 @@ class ModelCallbacks(private var launcher: Launcher) : BgDataModel.Callbacks {
             if (existingView != null) {
                 (existingView.layoutParams as? CellLayoutLayoutParams)?.canReorder = false
             }
-            // For the Murine (custom) widgets, the view inflated on BG thread may be empty because
+            // For the r4l.launcher (custom) widgets, the view inflated on BG thread may be empty because
             // CustomWidgetManager.onPluginConnected runs async on MAIN_EXECUTOR and
             // wasn't ready when WidgetInflater ran. Recreate the VIEW (not DB entry).
             if (existingView != null) {
@@ -372,27 +372,27 @@ class ModelCallbacks(private var launcher: Launcher) : BgDataModel.Callbacks {
 
         android.util.Log.d(TAG, "bindSmartspaceWidget: creating new widget, mode=$mode")
         when (mode) {
-            SmartspaceMode.MURINE_CLOCK -> addCustomWidget(MURINE_CLOCK_CN, spanX, firstScreenId)
-            SmartspaceMode.MURINE_GLANCE -> addCustomWidget(MURINE_GLANCE_CN, spanX, firstScreenId)
+            SmartspaceMode.CLOCK -> addCustomWidget(CLOCK_CN, spanX, firstScreenId)
+            SmartspaceMode.GLANCE -> addCustomWidget(GLANCE_CN, spanX, firstScreenId)
             SmartspaceMode.GOOGLE_SMARTSPACE, SmartspaceMode.DISABLED -> {}
         }
     }
 
     // launcher.packageName is null during ModelCallbacks construction
-    private val MURINE_CLOCK_CN by lazy { ComponentName(
+    private val CLOCK_CN by lazy { ComponentName(
         launcher.packageName,
         LauncherAppWidgetProviderInfo.CLS_CUSTOM_WIDGET_PREFIX +
-            MurineClockWidgetPlugin::class.java.name
+            R4lClockWidgetPlugin::class.java.name
     )}
 
-    private val MURINE_GLANCE_CN by lazy { ComponentName(
+    private val GLANCE_CN by lazy { ComponentName(
         launcher.packageName,
         LauncherAppWidgetProviderInfo.CLS_CUSTOM_WIDGET_PREFIX +
             GlanceWidgetPlugin::class.java.name
     )}
 
     // The first screen widgets the launcher manages
-    private val MANAGED_CNS get() = arrayOf(MURINE_CLOCK_CN, MURINE_GLANCE_CN)
+    private val MANAGED_CNS get() = arrayOf(CLOCK_CN, GLANCE_CN)
 
     private val GOOGLE_SMARTSPACE_CN = ComponentName(
         SmartspaceMode.GOOGLE_SMARTSPACE_PACKAGE,
@@ -419,8 +419,8 @@ class ModelCallbacks(private var launcher: Launcher) : BgDataModel.Callbacks {
 
     private fun existingMatchesMode(info: LauncherAppWidgetInfo, mode: SmartspaceMode): Boolean {
         return when (mode) {
-            SmartspaceMode.MURINE_CLOCK -> info.isCustomWidget() && info.providerName == MURINE_CLOCK_CN
-            SmartspaceMode.MURINE_GLANCE -> info.isCustomWidget() && info.providerName == MURINE_GLANCE_CN
+            SmartspaceMode.CLOCK -> info.isCustomWidget() && info.providerName == CLOCK_CN
+            SmartspaceMode.GLANCE -> info.isCustomWidget() && info.providerName == GLANCE_CN
             SmartspaceMode.GOOGLE_SMARTSPACE, SmartspaceMode.DISABLED -> false
         }
     }

@@ -297,9 +297,9 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import app.murinelauncher.graphics.WorkspaceBlurUtils;
-import app.murinelauncher.widget.search.voice.VoiceSearch;
-import app.murinelauncher.widget.smartspace.SmartspaceMode;
+import app.r4llauncher.graphics.WorkspaceBlurUtils;
+import app.r4llauncher.widget.search.voice.VoiceSearch;
+import app.r4llauncher.widget.smartspace.SmartspaceMode;
 
 /**
  * Default launcher application.
