@@ -20,6 +20,7 @@ import static com.android.launcher3.util.Executors.MAIN_EXECUTOR;
 
 import android.content.Context;
 import android.os.Handler;
+import android.os.UserHandle;
 import android.os.UserManager;
 
 import androidx.annotation.AnyThread;
@@ -33,12 +34,11 @@ import com.android.launcher3.search.SearchAlgorithm;
 import com.android.launcher3.search.SearchCallback;
 import com.android.launcher3.search.StringMatcherUtility;
 
-import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -86,43 +86,83 @@ public class DefaultAppSearchAlgorithm implements SearchAlgorithm<AdapterItem> {
         return item;
     }
 
+    private static final Comparator<ScoredApp> SCORED_APP_COMPARATOR =
+            Comparator.comparingInt(entry -> entry.score);
+
+    private static final class ScoredApp {
+        final AppInfo app;
+        final int score;
+
+        ScoredApp(AppInfo app, int score) {
+            this.app = app;
+            this.score = score;
+        }
+    }
+
     /**
-     * Filters and ranks {@link AppInfo}s by fuzzy title match quality.
-     * @see {@link #getTitleMatchResult} for pre-wrapped {@link AdapterItem} list.
+     * Filters and ranks {@link AppInfo}s by fuzzy title match quality without stream boxing.
+     * @see #getTitleMatchResult for pre-wrapped {@link AdapterItem} list.
      */
     @AnyThread
-    public static Stream<AppInfo> getTitleMatchApps(Context context, List<AppInfo> apps, String query) {
+    public static List<AppInfo> getTitleMatchAppList(
+            Context context, List<AppInfo> apps, String query) {
         final String queryTextLower = query.trim().toLowerCase(Locale.ROOT);
         final FuzzyAppMatcher fuzzyMatcher = new FuzzyAppMatcher(query);
         final StringMatcherUtility.StringMatcher matcher = StringMatcherUtility.StringMatcher.getInstance();
         final UserManager userManager = context.getSystemService(UserManager.class);
         final UserCache userCache = UserCache.INSTANCE.get(context);
+        final HashMap<UserHandle, Boolean> hiddenUsers = new HashMap<>();
 
-        return apps.stream()
-                .filter(info -> !(userCache.getUserInfo(info.user).isPrivate() && userManager.isQuietModeEnabled(info.user)))
-                .map(info -> {
-                    String title = info.title.toString();
-                    int score = fuzzyMatcher.score(title);
-                    // Preserve locale-sensitive matches, including Korean initial consonants.
-                    if ((score < 0 || score > 200)
-                            && StringMatcherUtility.matches(queryTextLower, title, matcher)) {
-                        score = 200;
-                    }
-                    return new AbstractMap.SimpleImmutableEntry<>(info, score);
-                })
-                .filter(entry -> entry.getValue() >= 0)
-                // Stream sorting is stable: equally good matches retain the app list's order.
-                .sorted(Comparator.comparingInt(entry -> entry.getValue()))
-                .map(entry -> entry.getKey());
+        final ArrayList<ScoredApp> matches = new ArrayList<>();
+        for (int i = 0, size = apps.size(); i < size; i++) {
+            AppInfo info = apps.get(i);
+            Boolean isHiddenUser = hiddenUsers.get(info.user);
+            if (isHiddenUser == null) {
+                isHiddenUser = userCache.getUserInfo(info.user).isPrivate()
+                        && userManager.isQuietModeEnabled(info.user);
+                hiddenUsers.put(info.user, isHiddenUser);
+            }
+            if (isHiddenUser) continue;
+
+            String title = info.title.toString();
+            int score = fuzzyMatcher.score(title);
+            // Preserve locale-sensitive matches, including Korean initial consonants.
+            if ((score < 0 || score > 200)
+                    && StringMatcherUtility.matches(queryTextLower, title, matcher)) {
+                score = 200;
+            }
+            if (score >= 0) {
+                matches.add(new ScoredApp(info, score));
+            }
+        }
+        // List.sort is stable: equally good matches retain the app list's order.
+        matches.sort(SCORED_APP_COMPARATOR);
+        final ArrayList<AppInfo> result = new ArrayList<>(matches.size());
+        for (int i = 0, size = matches.size(); i < size; i++) {
+            result.add(matches.get(i).app);
+        }
+        return result;
     }
 
     /**
-     * {@link #getTitleMatchApps} wrapped as all-apps {@link AdapterItem}s.
+     * Filters and ranks {@link AppInfo}s by fuzzy title match quality.
+     * @see #getTitleMatchResult for pre-wrapped {@link AdapterItem} list.
+     */
+    @AnyThread
+    public static Stream<AppInfo> getTitleMatchApps(Context context, List<AppInfo> apps, String query) {
+        return getTitleMatchAppList(context, apps, query).stream();
+    }
+
+    /**
+     * {@link #getTitleMatchAppList} wrapped as all-apps {@link AdapterItem}s.
      */
     @AnyThread
     public static ArrayList<AdapterItem> getTitleMatchResult(Context context, List<AppInfo> apps, String query) {
-        return getTitleMatchApps(context, apps, query)
-                .map(AdapterItem::asApp)
-                .collect(Collectors.toCollection(ArrayList::new));
+        List<AppInfo> matched = getTitleMatchAppList(context, apps, query);
+        ArrayList<AdapterItem> result = new ArrayList<>(matched.size());
+        for (int i = 0, size = matched.size(); i < size; i++) {
+            result.add(AdapterItem.asApp(matched.get(i)));
+        }
+        return result;
     }
 }

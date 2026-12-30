@@ -3,16 +3,17 @@ package app.murinelauncher.widget.smartspace
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.graphics.Typeface
 import android.provider.AlarmClock
 import android.text.StaticLayout
 import android.text.TextPaint
+import android.text.TextUtils
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.TextClock
 import android.widget.TextView
-import androidx.core.view.children
 import app.murinelauncher.widget.smartspace.glance.GlanceCard
 import app.murinelauncher.widget.smartspace.glance.SmartspaceProvider
 import com.android.launcher3.LauncherPrefChangeListener
@@ -43,6 +44,11 @@ class MurineClockView @JvmOverloads constructor(
     private var cards = emptyList<GlanceCard>()
     private val cardsListener: (List<GlanceCard>) -> Unit = { cards = it; showGlance() }
     private var listening = false
+    private val measurePaint = TextPaint()
+    private var cachedLineHeightText: CharSequence? = null
+    private var cachedLineHeightTypeface: Typeface? = null
+    private var cachedLineHeightLetterSpacing = Float.NaN
+    private var cachedLineHeight = 0
 
     override fun onFinishInflate() {
         super.onFinishInflate()
@@ -80,9 +86,15 @@ class MurineClockView @JvmOverloads constructor(
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         // Glance text auto-sized to its line's height only (long text ellipsizes), before measuring to avoid a stale frame
         glance?.let { line ->
-            val params = children.map { it.layoutParams as LayoutParams }
-            val free = MeasureSpec.getSize(heightMeasureSpec) - paddingTop - paddingBottom - params.sumOf { it.topMargin + it.bottomMargin }
-            val height = free * (line.layoutParams as LayoutParams).weight / params.sumOf { it.weight.toDouble() }.toFloat()
+            var margins = 0
+            var totalWeight = 0.0
+            for (i in 0 until childCount) {
+                val lp = getChildAt(i).layoutParams as LayoutParams
+                margins += lp.topMargin + lp.bottomMargin
+                totalWeight += lp.weight.toDouble()
+            }
+            val free = MeasureSpec.getSize(heightMeasureSpec) - paddingTop - paddingBottom - margins
+            val height = free * (line.layoutParams as LayoutParams).weight / totalWeight.toFloat()
             val size = height * REFERENCE_SIZE / line.lineHeightAt(REFERENCE_SIZE)
             if (size > 0 && size != line.textSize) {
                 line.setTextSize(TypedValue.COMPLEX_UNIT_PX, size)
@@ -94,12 +106,28 @@ class MurineClockView @JvmOverloads constructor(
 
     /** This text's line height at [size], with the taller lines of fallback fonts (CJK...) it uses, as TextView lays it out. */
     private fun TextView.lineHeightAt(size: Float): Int {
-        val text = text.ifEmpty { "A" }
-        val paint = TextPaint(paint).apply { textSize = size }
-        return StaticLayout.Builder.obtain(text, 0, text.length, paint, Int.MAX_VALUE / 2)
+        val label = text.ifEmpty { "A" }
+        if (size == REFERENCE_SIZE
+            && cachedLineHeight > 0
+            && cachedLineHeightTypeface == typeface
+            && cachedLineHeightLetterSpacing == letterSpacing
+            && TextUtils.equals(cachedLineHeightText, label)
+        ) {
+            return cachedLineHeight
+        }
+        measurePaint.set(paint)
+        measurePaint.textSize = size
+        val h = StaticLayout.Builder.obtain(label, 0, label.length, measurePaint, Int.MAX_VALUE / 2)
             .setIncludePad(false)
             .apply { if (Utilities.ATLEAST_P) setUseLineSpacingFromFallbacks(true) }
             .build().height
+        if (size == REFERENCE_SIZE) {
+            cachedLineHeightText = label.toString()
+            cachedLineHeightTypeface = typeface
+            cachedLineHeightLetterSpacing = letterSpacing
+            cachedLineHeight = h
+        }
+        return h
     }
 
     override fun onWindowVisibilityChanged(visibility: Int) {

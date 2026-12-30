@@ -210,7 +210,8 @@ class MurineSearchBarView @JvmOverloads constructor(
         LauncherPrefs.get(context).addListener(
             prefListener,
             LauncherPrefs.QSB_SEARCH_PROVIDER,
-            LauncherPrefs.QSB_SHOW_LENS
+            LauncherPrefs.QSB_SHOW_LENS,
+            LauncherPrefs.QSB_ALPHA
         )
     }
 
@@ -219,7 +220,8 @@ class MurineSearchBarView @JvmOverloads constructor(
         LauncherPrefs.get(context).removeListener(
             prefListener,
             LauncherPrefs.QSB_SEARCH_PROVIDER,
-            LauncherPrefs.QSB_SHOW_LENS
+            LauncherPrefs.QSB_SHOW_LENS,
+            LauncherPrefs.QSB_ALPHA
         )
     }
 

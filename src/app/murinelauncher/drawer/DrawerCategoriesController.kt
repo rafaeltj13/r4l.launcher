@@ -71,7 +71,10 @@ class DrawerCategoriesController(private val host: ActivityAllAppsContainerView<
     private var visible = emptyList<CategoryState.Category>()
     val hasVisibleCategories: Boolean get() = visible.isNotEmpty()
     private var lastProfile = -1
-    private var enabled = false
+    private var lastHeadingId: String? = null
+    private var lastHeadingTitle: String? = null
+    private var lastHeadingIconId: String? = null
+    private var headingIconShift: Int? = null
     /** Sort positions for the selected category; null keeps the original A–Z order. */
     var order: ToIntFunction<AppInfo>? = null
         private set
@@ -79,13 +82,14 @@ class DrawerCategoriesController(private val host: ActivityAllAppsContainerView<
     private var previewKeys: List<String>? = null
     private var previewKey: String? = null
     private var upgradePrompted = false
+    private var isStateListenerRegistered = false
+    private val stateListener = object : StateManager.StateListener<LauncherState> {
+        override fun onStateTransitionComplete(finalState: LauncherState) {
+            if (finalState == LauncherState.ALL_APPS) promptUpgrade()
+        }
+    }
 
     init {
-        launcher()?.stateManager?.addStateListener(object : StateManager.StateListener<LauncherState> {
-            override fun onStateTransitionComplete(finalState: LauncherState) {
-                if (finalState == LauncherState.ALL_APPS) promptUpgrade()
-            }
-        })
         host.addView(tabs, RelativeLayout.LayoutParams(-1, dp(60)).apply {
             addRule(RelativeLayout.ALIGN_PARENT_BOTTOM)
         })
@@ -100,28 +104,31 @@ class DrawerCategoriesController(private val host: ActivityAllAppsContainerView<
         }
     }
 
+    fun onAttached() {
+        if (isStateListenerRegistered) return
+        launcher()?.stateManager?.addStateListener(stateListener)
+        isStateListenerRegistered = true
+    }
+
+    fun onDetached() {
+        if (!isStateListenerRegistered) return
+        launcher()?.stateManager?.removeStateListener(stateListener)
+        isStateListenerRegistered = false
+    }
+
     fun refresh() {
         val previousSelection = selected
         selected = prefs.get(LauncherPrefs.DRAWER_LAST_CATEGORY)
-        val wasEnabled = enabled
-        enabled = prefs.get(LauncherPrefs.DRAWER_CATEGORIES)
-        if (!enabled) {
-            tabs.visibility = View.GONE
-            searchAction.visibility = View.GONE
-            heading.visibility = View.GONE
-            if (wasEnabled) host.applyCategoryFilter()
-            host.updateDrawerControlsLayout()
-            return
-        }
         val apps = host.categoryApps
-        val state = repository.state()
+        var state = repository.state()
         if (host.appsStore.isLoaded && !state.confirmed && state.selected.size != CategoryState.PICK_COUNT) {
             // Upgraded or restored state: start from the categories holding the most apps.
             val primaries = apps.map(repository::pickerApp)
                 .map { state.primaryFor(it.key, it.packageName, it.androidCategory) }
             repository.edit { it.preselect(primaries) }
+            state = repository.state()
         }
-        val selection = CategorySelection.resolve(repository.state().shown, selected,
+        val selection = CategorySelection.resolve(state.shown, selected,
             apps.map(repository::categoryFor).toSet(), host.appsStore.isLoaded)
         visible = selection.categories
         selected = selection.selected
@@ -133,7 +140,7 @@ class DrawerCategoriesController(private val host: ActivityAllAppsContainerView<
             lastProfile = host.categoryProfile
             scrollStates.clear()
         }
-        updateOrder()
+        updateOrder(state)
         updateHeading(visible.firstOrNull { it.id == selected })
         tabs.update(visible, selected)
         host.applyCategoryFilter()
@@ -143,15 +150,24 @@ class DrawerCategoriesController(private val host: ActivityAllAppsContainerView<
 
     /** The selected category's name, led by its tab icon in the heading's text color. */
     private fun updateHeading(category: CategoryState.Category?) {
-        heading.text = category?.let(repository::title).orEmpty()
-        val icon = category?.let {
-            AppCompatResources.getDrawable(materialContext, CategoryIcons.drawable(it.iconId))?.mutate()
+        val id = category?.id
+        val title = category?.let(repository::title).orEmpty()
+        val iconId = category?.iconId
+        if (id == lastHeadingId && title == lastHeadingTitle && iconId == lastHeadingIconId) return
+        lastHeadingId = id
+        lastHeadingTitle = title
+        lastHeadingIconId = iconId
+        heading.text = title
+        val icon = iconId?.let {
+            AppCompatResources.getDrawable(materialContext, CategoryIcons.drawable(it))?.mutate()
         }?.apply {
             // TextView centers compound drawables on the whole line box, descender space included;
             // shift the icon so it centers on the capital letters instead.
-            val metrics = heading.paint.fontMetricsInt
-            val caps = Rect().also { heading.paint.getTextBounds("H", 0, 1, it) }.height()
-            val shift = -(metrics.top + metrics.bottom) / 2 - caps / 2
+            val shift = headingIconShift ?: run {
+                val metrics = heading.paint.fontMetricsInt
+                val caps = Rect().also { heading.paint.getTextBounds("H", 0, 1, it) }.height()
+                (-(metrics.top + metrics.bottom) / 2 - caps / 2).also { headingIconShift = it }
+            }
             setBounds(0, shift, dp(28), dp(28) + shift)
             setTint(heading.currentTextColor)
         }
@@ -160,23 +176,23 @@ class DrawerCategoriesController(private val host: ActivityAllAppsContainerView<
 
     /** Keeps an app drag in the drawer when there are categories to drop it on. */
     fun holdDrag(app: AppInfo) {
-        if (!enabled || visible.isEmpty()) return
+        if (visible.isEmpty()) return
         cancelMotion(finishSelection = true)
         drag.hold(app)
     }
 
-    fun matches(item: ItemInfo): Boolean = !enabled || item !is AppInfo ||
+    fun matches(item: ItemInfo): Boolean = item !is AppInfo ||
         repository.categoryFor(item) == selected ||
         (previewKey != null && repository.key(item) == previewKey)
 
     val selectedCategory: String get() = selected
 
-    /** Shown in an empty category's grid; null while categories are off. */
-    val emptyMessage: CharSequence?
-        get() = if (enabled) context.getString(R.string.drawer_category_empty) else null
+    /** Shown in an empty category's grid. */
+    val emptyMessage: CharSequence
+        get() = context.getString(R.string.drawer_category_empty)
 
-    private fun updateOrder() {
-        val keys = previewKeys ?: repository.state().order(selected).ifEmpty { null }
+    private fun updateOrder(state: CategoryState = repository.state()) {
+        val keys = previewKeys ?: state.order(selected).ifEmpty { null }
         order = keys?.let {
             val positions = CategoryOrder.positions(it)
             val memo = IdentityHashMap<AppInfo, Int>()
@@ -215,7 +231,7 @@ class DrawerCategoriesController(private val host: ActivityAllAppsContainerView<
 
     /** Accessibility alternative to dragging: shifts [app] one place within its category. */
     fun canMoveApp(app: AppInfo, delta: Int): Boolean {
-        if (!enabled || host.isSearching || repository.categoryFor(app) != selected) return false
+        if (host.isSearching || repository.categoryFor(app) != selected) return false
         val keys = shownKeys()
         val index = keys.indexOf(repository.key(app))
         return index >= 0 && index + delta in keys.indices
@@ -239,7 +255,7 @@ class DrawerCategoriesController(private val host: ActivityAllAppsContainerView<
     }
 
     private fun applySelection(id: String) {
-        if (!enabled || visible.none { it.id == id }) return
+        if (visible.none { it.id == id }) return
         val recycler = host.activeRecyclerView
         scrollStates[selected] = recycler?.layoutManager?.onSaveInstanceState()
         selected = id
@@ -254,7 +270,7 @@ class DrawerCategoriesController(private val host: ActivityAllAppsContainerView<
     fun interceptSwipe(event: MotionEvent): Boolean {
         if (event.actionMasked == MotionEvent.ACTION_DOWN) {
             cancelMotion(finishSelection = true)
-            if (!enabled || host.isSearching || host.isCategorySearchExpanded
+            if (host.isSearching || host.isCategorySearchExpanded
                 || tabs.visibility != View.VISIBLE) return false
             val recycler = host.activeRecyclerView ?: return false
             swipeBounds.set(0, 0, recycler.width, recycler.height)
@@ -315,7 +331,7 @@ class DrawerCategoriesController(private val host: ActivityAllAppsContainerView<
 
     /** Offers the picker once to users whose categories predate it, when the drawer opens. */
     private fun promptUpgrade() {
-        if (!enabled || upgradePrompted || !host.appsStore.isLoaded || repository.state().confirmed) return
+        if (upgradePrompted || !host.appsStore.isLoaded || repository.state().confirmed) return
         upgradePrompted = true
         CategoryPicker.show(context, repository, host.categoryApps.map(repository::pickerApp),
             upgrade = true)

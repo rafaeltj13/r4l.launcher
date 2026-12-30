@@ -54,7 +54,3 @@
 
 -keep,allowshrinking,allowoptimization class com.google.protobuf.Timestamp { *; }
 -keepclassmembers class * extends com.google.protobuf.GeneratedMessageLite { <fields>; }
-
-# TODO: Remove this after the change in https://github.com/ChickenHook/RestrictionBypass/pull/9 has been released.
-# UPDATE: not needed anyway after changing chickenhook.restrictionbypass to lsposed.hiddenapibypass
--keep class org.chickenhook.restrictionbypass.** { *; }

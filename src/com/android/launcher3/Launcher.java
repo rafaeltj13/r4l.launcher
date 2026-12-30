@@ -298,7 +298,6 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import app.murinelauncher.graphics.WorkspaceBlurUtils;
-import app.murinelauncher.widget.search.MurineSearchBoxView;
 import app.murinelauncher.widget.search.voice.VoiceSearch;
 import app.murinelauncher.widget.smartspace.SmartspaceMode;
 
@@ -1071,14 +1070,6 @@ public class Launcher extends StatefulActivity<LauncherState>
         handleActivityResult(requestCode, resultCode, data);
     }
 
-    @Override
-    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
-            @NonNull int[] grantResults) {
-        if (!VoiceSearch.onRequestPermissionsResult(this, requestCode, grantResults)) {
-            super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        }
-    }
-
     /**
      * Check to see if a given screen id exists. If not, create it at the end, return the new id.
      *
@@ -1340,8 +1331,10 @@ public class Launcher extends StatefulActivity<LauncherState>
                 ? LayoutParams.SOFT_INPUT_ADJUST_RESIZE
                 : LayoutParams.SOFT_INPUT_ADJUST_PAN;
         int softInputMode = getWindow().getAttributes().softInputMode;
-        getWindow().setSoftInputMode(
-                (softInputMode & ~LayoutParams.SOFT_INPUT_MASK_ADJUST) | adjustMode);
+        int target = (softInputMode & ~LayoutParams.SOFT_INPUT_MASK_ADJUST) | adjustMode;
+        if (target != softInputMode) {
+            getWindow().setSoftInputMode(target);
+        }
     }
 
     /**
@@ -1457,7 +1450,6 @@ public class Launcher extends StatefulActivity<LauncherState>
     protected void onPause() {
         // Ensure that items added to Launcher are queued until Launcher returns
         ItemInstallQueue.INSTANCE.get(this).pauseModelPush(FLAG_ACTIVITY_PAUSED);
-        MurineSearchBoxView.cancelVoiceInput(this);
 
         super.onPause();
         mDragController.cancelDrag();

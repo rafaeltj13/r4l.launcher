@@ -155,7 +155,6 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
     public static final Factory<ActivityContext> MOVE_TO_CATEGORY = (context, item, view) -> {
         if (!(item instanceof com.android.launcher3.model.data.AppInfo)
                 || !item.getContainerInfo().hasAllAppsContainer()
-                || !LauncherPrefs.DRAWER_CATEGORIES.get(context.asContext())
                 || UserCache.INSTANCE.get(context.asContext()).getUserInfo(item.user).isPrivate()) {
             return null;
         }

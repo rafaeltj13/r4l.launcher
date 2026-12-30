@@ -186,15 +186,24 @@ public class LauncherIconProvider extends IconProvider {
         boolean readaptToFrame = IconPackManager.INSTANCE.isReadaptFrame(mContext);
         boolean themedOnly = IconPackManager.INSTANCE.isThemedOnly(mContext);
         // UI theme (light / night) invalidates cached pack icons with night-qualified drawables.
-        String theme = IconPackManager.INSTANCE.isAnyPackActive(mContext)
+        String theme = (!IconPackManager.SYSTEM_ICON_PACK.equals(pack)
+                || IconPackManager.INSTANCE.isAnyPackActive(mContext))
                 ? (ThemeOverride.isNightMode(mContext) ? ",night" : ",day") : "";
-        // Pack dynamic calendars change drawable daily
-        String day = (appInfo != null
-                && IconPackManager.INSTANCE.isPackCalendarPackage(mContext, appInfo.packageName))
-                ? ",day=" + getDay() : "";
         String adaptive = LauncherPrefs.get(mContext).get(LauncherPrefs.ADAPTIVE_ICONS).name();
-        return base + "," + pack + "," + systemOnly + "," + ignoreShape
-                + "," + readaptToFrame + "," + themedOnly + "," + adaptive + theme + day;
+        StringBuilder sb = new StringBuilder(base.length() + pack.length() + adaptive.length() + 48);
+        sb.append(base).append(',').append(pack)
+                .append(',').append(systemOnly)
+                .append(',').append(ignoreShape)
+                .append(',').append(readaptToFrame)
+                .append(',').append(themedOnly)
+                .append(',').append(adaptive)
+                .append(theme);
+        // Pack dynamic calendars change drawable daily
+        if (appInfo != null
+                && IconPackManager.INSTANCE.isPackCalendarPackage(mContext, appInfo.packageName)) {
+            sb.append(",day=").append(getDay());
+        }
+        return sb.toString();
     }
 
     @Override

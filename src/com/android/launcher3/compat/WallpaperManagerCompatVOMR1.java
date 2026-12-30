@@ -21,11 +21,9 @@ import android.app.WallpaperManager;
 import android.app.WallpaperManager.OnColorsChangedListener;
 import android.content.Context;
 import android.graphics.Color;
-import android.util.Log;
 
 import androidx.annotation.Nullable;
 
-import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -33,21 +31,12 @@ import java.util.Map;
 @TargetApi(27)
 public class WallpaperManagerCompatVOMR1 extends WallpaperManagerCompat {
 
-    private static final String TAG = "WMCompatVOMR1";
-
     private final WallpaperManager mWm;
-    private Method mWCColorHintsMethod;
 
     private Map<Integer, OnColorsChangedListener> listenerMap = new HashMap<>();
 
-    WallpaperManagerCompatVOMR1(Context context) throws Throwable {
+    WallpaperManagerCompatVOMR1(Context context) {
         mWm = context.getSystemService(WallpaperManager.class);
-        String className = WallpaperColors.class.getName();
-        try {
-            mWCColorHintsMethod = WallpaperColors.class.getDeclaredMethod("getColorHints");
-        } catch (Exception exc) {
-            Log.e(TAG, "getColorHints not available", exc);
-        }
     }
 
     @Nullable
@@ -87,14 +76,7 @@ public class WallpaperManagerCompatVOMR1 extends WallpaperManagerCompat {
         int primaryVal = primary != null ? primary.toArgb() : 0;
         int secondaryVal = secondary != null ? secondary.toArgb() : 0;
         int tertiaryVal = tertiary != null ? tertiary.toArgb() : 0;
-        int colorHints = 0;
-        try {
-            if (mWCColorHintsMethod != null) {
-                colorHints = (Integer) mWCColorHintsMethod.invoke(colors);
-            }
-        } catch (Exception exc) {
-            Log.e(TAG, "error calling color hints", exc);
-        }
+        int colorHints = colors.getColorHints();
         return new WallpaperColorsCompat(primaryVal, secondaryVal, tertiaryVal, colorHints);
     }
 }

@@ -279,30 +279,36 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
         mApps.clear();
         mPrivateApps.clear();
 
-        Stream<AppInfo> appSteam = Stream.of(mAllAppsStore.getApps());
-        Stream<AppInfo> privateAppStream = Stream.of(mAllAppsStore.getApps());
+        boolean filterApps = !hasSearchResults() && mItemFilter != null;
+        boolean loadPrivateApps = mPrivateProviderManager != null && Flags.enablePrivateSpace();
+        Predicate<ItemInfo> privateMatcher = loadPrivateApps && filterApps
+                ? mPrivateProviderManager.getItemInfoMatcher() : null;
 
         // Keep hidden apps off the grid whilst still kept in the model (makes them searchable if option enabled)
         Set<String> hiddenComponents = HiddenAppsRepository.getHiddenComponents(mActivityContext);
-        if (!hiddenComponents.isEmpty()) {
-            Predicate<AppInfo> notHidden = info -> !hiddenComponents.contains(info.componentName.flattenToString());
-            appSteam = appSteam.filter(notHidden);
-            // Hidden apps should probably not cover private space apps (I suppose)
-            //privateAppStream = privateAppStream.filter(notHidden);
+        boolean hasHidden = !hiddenComponents.isEmpty();
+
+        for (AppInfo info : mAllAppsStore.getApps()) {
+            if (loadPrivateApps && (privateMatcher == null || privateMatcher.test(info))) {
+                mPrivateApps.add(info);
+            }
+            if (hasHidden && hiddenComponents.contains(info.componentName.flattenToString())) {
+                // Hidden apps should probably not cover private space apps (I suppose)
+                continue;
+            }
+            if (filterApps && !mItemFilter.test(info)) {
+                continue;
+            }
+            mApps.add(info);
         }
 
-        if (!hasSearchResults() && mItemFilter != null) {
-            appSteam = appSteam.filter(mItemFilter);
-            if (mPrivateProviderManager != null) {
-                privateAppStream = privateAppStream
-                        .filter(mPrivateProviderManager.getItemInfoMatcher());
-            }
-        }
         boolean customOrder = mItemOrder != null && !hasSearchResults();
-        appSteam = appSteam.sorted(customOrder
+        mApps.sort(customOrder
                 ? Comparator.comparingInt(mItemOrder).thenComparing(mAppNameComparator)
                 : mAppNameComparator);
-        privateAppStream = privateAppStream.sorted(mAppNameComparator);
+        if (loadPrivateApps) {
+            mPrivateApps.sort(mAppNameComparator);
+        }
 
         // As a special case for some languages (currently only Simplified Chinese), we may need to
         // coalesce sections
@@ -312,17 +318,15 @@ public class AlphabeticalAppsList<T extends Context & ActivityContext> implement
         if (localeRequiresSectionSorting) {
             // Compute the section headers. We use a TreeMap with the section name comparator to
             // ensure that the sections are ordered when we iterate over it later
-            appSteam = appSteam.collect(Collectors.groupingBy(
-                    info -> info.sectionName,
-                    () -> new TreeMap<>(new LabelComparator()),
-                    Collectors.toCollection(ArrayList::new)))
-                    .values()
-                    .stream()
-                    .flatMap(ArrayList::stream);
+            TreeMap<String, ArrayList<AppInfo>> sections = new TreeMap<>(new LabelComparator());
+            for (AppInfo info : mApps) {
+                sections.computeIfAbsent(info.sectionName, k -> new ArrayList<>()).add(info);
+            }
+            mApps.clear();
+            for (ArrayList<AppInfo> section : sections.values()) {
+                mApps.addAll(section);
+            }
         }
-
-        appSteam.forEachOrdered(mApps::add);
-        privateAppStream.forEachOrdered(mPrivateApps::add);
         // Recompose the set of adapter items from the current set of apps
         if (mSearchResults.isEmpty()) {
             updateAdapterItems();

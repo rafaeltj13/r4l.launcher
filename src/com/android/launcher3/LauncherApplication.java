@@ -62,7 +62,7 @@ public class LauncherApplication extends Application {
         mNightMode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
 
         com.zxy.recovery.core.Recovery.getInstance()
-                .debug(true)
+                .debug(BuildConfig.DEBUG)
                 .showDevEmail("", false)
                 .recoverInBackground(false)
                 .recoverStack(true)

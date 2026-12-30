@@ -64,8 +64,30 @@ class GlanceView(context: Context, attrs: AttributeSet?) : FrameLayout(context, 
     private lateinit var chips: ViewGroup
 
     private var cards = emptyList<GlanceCard>()
+    private var lastHasWeather = false
+    private var lastWeatherTitle: CharSequence? = null
+    private var lastWeatherSubtitle: CharSequence? = null
+    private var lastWeatherIcon: Icon? = null
+    private var lastChipSnapshots: List<ChipSnapshot>? = null
+    private var lastRenderedTextColor = 0
+    private var lastRenderedShadowStrength = -1f
     private val cardsListener: (List<GlanceCard>) -> Unit = { cards = it; update() }
     private val prefListener = LauncherPrefChangeListener { _ -> applyTheme(); update() }
+
+    private data class ChipSnapshot(
+        val title: CharSequence,
+        val subtitle: CharSequence?,
+        val compactTitle: CharSequence?,
+        val icon: Icon?,
+        val score: Float,
+    ) {
+        fun sameAs(other: ChipSnapshot): Boolean =
+            score == other.score
+                && title == other.title
+                && subtitle == other.subtitle
+                && compactTitle == other.compactTitle
+                && iconsEqual(icon, other.icon)
+    }
 
     override fun onFinishInflate() {
         super.onFinishInflate()
@@ -151,7 +173,10 @@ class GlanceView(context: Context, attrs: AttributeSet?) : FrameLayout(context, 
             resolveLayoutDirection(divider.layoutDirection) // Else the left and right ones measured stay the old
         }
         // Else measure() keeps their last size for the same spec: changed params don't ask for a new layout by themselves
-        listOf(column, divider, weather, header).forEach { it.forceLayout() }
+        column.forceLayout()
+        divider.forceLayout()
+        weather.forceLayout()
+        header.forceLayout()
         weather.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED)
         val weatherWidth = weather.measuredWidth
         // Measured at the width they fill once scaled down: the header (and the date) to the scaled weather's start,
@@ -159,7 +184,10 @@ class GlanceView(context: Context, attrs: AttributeSet?) : FrameLayout(context, 
         val innerWidth = (width - 2 * padding * spaceScale) / scale
         header.measure(exactly(innerWidth - weatherWidth * (weatherScale - 1)), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
         chips.measure(exactly(if (side) innerWidth - weatherWidth * weatherScale else innerWidth), exactly(chipHeight.toFloat()))
-        listOf(header, chips).forEach { it.scaleX = scale; it.scaleY = scale }
+        header.scaleX = scale
+        header.scaleY = scale
+        chips.scaleX = scale
+        chips.scaleY = scale
         date.translationY = -dateOffset * (1 - gapScale)
         weather.pivotX = if (layoutDirection == LAYOUT_DIRECTION_RTL) weatherWidth.toFloat() else 0f
         weather.pivotY = 0f
@@ -259,18 +287,52 @@ class GlanceView(context: Context, attrs: AttributeSet?) : FrameLayout(context, 
 
     private fun update() {
         val weatherCard = cards.firstOrNull { it.isWeather }
-        weather.isInvisible = weatherCard == null // Still takes its room: the chips stay where they are
+        val hasWeather = weatherCard != null
+        weather.isInvisible = !hasWeather // Still takes its room: the chips stay where they are
         if (weatherCard != null) {
-            weatherIcon.setImageIcon(weatherCard.icon)
-            temperature.text = weatherCard.subtitle
-            weather.contentDescription = weatherCard.title.ifEmpty { weatherCard.subtitle }
+            if (!lastHasWeather
+                || weatherCard.title != lastWeatherTitle
+                || weatherCard.subtitle != lastWeatherSubtitle
+                || !iconsEqual(weatherCard.icon, lastWeatherIcon)
+            ) {
+                weatherIcon.setImageIcon(weatherCard.icon)
+                temperature.text = weatherCard.subtitle
+                weather.contentDescription = weatherCard.title.ifEmpty { weatherCard.subtitle }
+                lastWeatherTitle = weatherCard.title
+                lastWeatherSubtitle = weatherCard.subtitle
+                lastWeatherIcon = weatherCard.icon
+            }
             weather.setOnClickListener(weatherCard::launch)
+        } else if (lastHasWeather) {
+            lastWeatherTitle = null
+            lastWeatherSubtitle = null
+            lastWeatherIcon = null
         }
+        lastHasWeather = hasWeather
 
         // With nothing to show, a placeholder keeps the size
         val shown = chipCards(context, cards).ifEmpty { listOf(GlanceCard(title = PLACEHOLDER)) }
+        val snapshots = ArrayList<ChipSnapshot>(shown.size)
+        for (i in shown.indices) {
+            val c = shown[i]
+            snapshots.add(ChipSnapshot(c.title, c.subtitle, c.compactTitle, c.icon, c.score))
+        }
+        val prev = lastChipSnapshots
+        if (prev != null
+            && lastRenderedTextColor == textColor
+            && lastRenderedShadowStrength == shadowStrength
+            && prev.size == snapshots.size
+            && prev.indices.all { prev[it].sameAs(snapshots[it]) }
+        ) {
+            return
+        }
+        lastChipSnapshots = snapshots
+        lastRenderedTextColor = textColor
+        lastRenderedShadowStrength = shadowStrength
+
         chips.removeAllViews()
-        shown.forEach { card ->
+        for (i in shown.indices) {
+            val card = shown[i]
             chips.addView(chipView(card, card.text))
             // Right after the full chip, see GlanceChipRow
             card.compactTitle?.let { chips.addView(chipView(card, it).apply { tag = GlanceChipRow.COMPACT }) }
@@ -308,6 +370,17 @@ class GlanceView(context: Context, attrs: AttributeSet?) : FrameLayout(context, 
         const val SPACES_CONTENT_SCALE = 0.75f
         /** Aspect ratio (of the widget's outer card) to determine wether the weather icon should take advantage of the full card's height **/
         const val SIDE_WEATHER_RATIO = 6f
+    }
+}
+
+/** Compares icons structurally for resource and URI icons, falling back to equality. */
+private fun iconsEqual(a: Icon?, b: Icon?): Boolean {
+    if (a === b) return true
+    if (a == null || b == null || a.type != b.type) return false
+    return when (a.type) {
+        Icon.TYPE_RESOURCE -> a.resId == b.resId && a.resPackage == b.resPackage
+        Icon.TYPE_URI, Icon.TYPE_URI_ADAPTIVE_BITMAP -> a.uri == b.uri
+        else -> a == b
     }
 }
 

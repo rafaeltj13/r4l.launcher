@@ -67,20 +67,9 @@
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/pref_subcategory_options">
-        <SwitchPreferenceCompat
-            android:key="pref_drawer_categories"
-            android:title="@string/pref_drawer_categories_title"
-            android:summary="@string/pref_drawer_categories_summary"
-            android:defaultValue="false" />
         <Preference
             android:key="pref_drawer_manage_categories"
-            android:title="@string/drawer_category_choose"
-            android:dependency="pref_drawer_categories" />
-        <SwitchPreferenceCompat
-            android:key="pref_drawer_bottom_search"
-            android:title="@string/pref_drawer_bottom_search_title"
-            android:summary="@string/pref_drawer_bottom_search_summary"
-            android:defaultValue="false" />
+            android:title="@string/drawer_category_choose" />
         <SwitchPreferenceCompat
             android:key="pref_drawer_search_autofocus"
             android:title="@string/pref_drawer_search_autofocus_title"

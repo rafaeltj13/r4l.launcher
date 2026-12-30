@@ -44,7 +44,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [28], application = Application::class,
+@Config(sdk = [31], application = Application::class,
     shadows = [RestoreReliabilityTest.DirectoryOsShadow::class])
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
 class RestoreReliabilityTest {
@@ -488,7 +488,7 @@ class RestoreReliabilityTest {
     }
 
     @Test
-    @Config(sdk = [28, 30])
+    @Config(sdk = [31, 35])
     fun actualExporterAndStagerRoundTripAndRejectTruncatedZstd() {
         val context = RuntimeEnvironment.getApplication()
         BackupHelper.applyStagedRestoreIfNeeded(context)

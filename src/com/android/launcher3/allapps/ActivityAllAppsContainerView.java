@@ -210,13 +210,12 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     private boolean mCategorySearchExpanded;
     private boolean mDrawerImeVisible;
     private int mDrawerImeBottom;
-    private boolean mDrawerLayoutCustomized;
+    private final Rect mTempBounds = new Rect();
+    private final Rect mTempIconBounds = new Rect();
     private final LauncherPrefChangeListener mDrawerPrefsListener = this::onDrawerPrefChanged;
 
     private void onDrawerPrefChanged(String key) {
-        if ("pref_drawer_categories".equals(key)
-                || "pref_drawer_category_state".equals(key)
-                || "pref_drawer_bottom_search".equals(key)) {
+        if ("pref_drawer_category_state".equals(key)) {
             post(() -> {
                 if (mCategoryController != null) {
                     mCategoryController.cancelMotion();
@@ -436,20 +435,24 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         }
         mActivityContext.addOnDeviceProfileChangeListener(this);
         LauncherPrefs.get(getContext()).addListener(mDrawerPrefsListener,
-                LauncherPrefs.DRAWER_CATEGORIES, LauncherPrefs.DRAWER_CATEGORY_STATE,
-                LauncherPrefs.DRAWER_BOTTOM_SEARCH);
-        if (mCategoryController != null) mCategoryController.refresh();
+                LauncherPrefs.DRAWER_CATEGORY_STATE);
+        if (mCategoryController != null) {
+            mCategoryController.onAttached();
+            mCategoryController.refresh();
+        }
     }
 
     @Override
     protected void onDetachedFromWindow() {
-        if (mCategoryController != null) mCategoryController.cancelMotion();
+        if (mCategoryController != null) {
+            mCategoryController.onDetached();
+            mCategoryController.cancelMotion();
+        }
         if (mCategorySearchMotion != null) mCategorySearchMotion.finish();
         super.onDetachedFromWindow();
         mActivityContext.removeOnDeviceProfileChangeListener(this);
         LauncherPrefs.get(getContext()).removeListener(mDrawerPrefsListener,
-                LauncherPrefs.DRAWER_CATEGORIES, LauncherPrefs.DRAWER_CATEGORY_STATE,
-                LauncherPrefs.DRAWER_BOTTOM_SEARCH);
+                LauncherPrefs.DRAWER_CATEGORY_STATE);
     }
 
     public SearchUiManager getSearchUiManager() {
@@ -580,7 +583,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         // Scroll Main and Work RV to top. Search RV is done in `resetSearch`.
         for (int i = 0; i < mAH.size(); i++) {
             if (i != SEARCH && mAH.get(i).mRecyclerView != null
-                    && !LauncherPrefs.DRAWER_CATEGORIES.get(getContext())) {
+                    && mCategoryController == null) {
                 mAH.get(i).mRecyclerView.scrollToTop();
             }
         }
@@ -1360,11 +1363,13 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         ToIntFunction<AppInfo> order = mCategoryController.getOrder();
         CharSequence empty = mCategoryController.getEmptyMessage();
         mAH.get(MAIN).mAppsList.setEmptyMessage(empty);
-        mAH.get(WORK).mAppsList.setEmptyMessage(empty);
         mAH.get(MAIN).mAppsList.updateItemFilter(
                 mPersonalMatcher.and(mCategoryController::matches), order);
-        mAH.get(WORK).mAppsList.updateItemFilter(
-                mWorkManager.getItemInfoMatcher().and(mCategoryController::matches), order);
+        if (mUsingTabs) {
+            mAH.get(WORK).mAppsList.setEmptyMessage(empty);
+            mAH.get(WORK).mAppsList.updateItemFilter(
+                    mWorkManager.getItemInfoMatcher().and(mCategoryController::matches), order);
+        }
     }
 
     /** Whether {@code host}, an icon in the category grid, can shift one place in its category. */
@@ -1425,20 +1430,23 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         Predicate<ItemInfo> profile = getCategoryProfile() == WORK
                 ? mWorkManager.getItemInfoMatcher() : mPersonalMatcher;
         java.util.Set<String> hidden = HiddenAppsRepository.getHiddenComponents(getContext());
-        return Stream.of(mAllAppsStore.getApps())
-                .filter(profile)
-                .filter(app -> app.componentName != null
-                        && !hidden.contains(app.componentName.flattenToString()))
-                .toArray(AppInfo[]::new);
+        AppInfo[] all = mAllAppsStore.getApps();
+        ArrayList<AppInfo> visible = new ArrayList<>(all.length);
+        for (AppInfo app : all) {
+            if (profile.test(app) && app.componentName != null
+                    && !hidden.contains(app.componentName.flattenToString())) {
+                visible.add(app);
+            }
+        }
+        return visible.toArray(new AppInfo[0]);
     }
 
     public boolean isBottomSearchEnabled() {
-        return !isSearchBarFloating() && LauncherPrefs.DRAWER_BOTTOM_SEARCH.get(getContext());
+        return !isSearchBarFloating();
     }
 
     public boolean isCategorySearchEnabled() {
-        return mCategorySearchMotion != null && isBottomSearchEnabled()
-                && LauncherPrefs.DRAWER_CATEGORIES.get(getContext());
+        return mCategorySearchMotion != null && !isSearchBarFloating();
     }
 
     public boolean isCategorySearchExpanded() {
@@ -1518,18 +1526,14 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         return imeVisible ? maxGapPx : 0;
     }
 
-    /** Positions optional controls without changing the original drawer when both are off. */
+    /** Positions the categorized bottom-search drawer controls. */
     public void updateDrawerControlsLayout() {
         if (mCategoryController == null || isSearchBarFloating()) return;
-        boolean bottomSearch = isBottomSearchEnabled();
-        boolean categories = LauncherPrefs.DRAWER_CATEGORIES.get(getContext());
-        if (!bottomSearch && !categories && !mDrawerLayoutCustomized) return;
-        mDrawerLayoutCustomized = bottomSearch || categories;
         boolean integratedSearch = isCategorySearchEnabled();
         if (!integratedSearch) mCategorySearchExpanded = false;
         if (mCategorySearchMotion != null) mCategorySearchMotion.setEnabled(integratedSearch);
         View tabs = mCategoryController.getTabs();
-        boolean showTabs = categories && (integratedSearch || (!isSearching() && !mDrawerImeVisible));
+        boolean showTabs = integratedSearch || (!isSearching() && !mDrawerImeVisible);
         tabs.setVisibility(showTabs ? VISIBLE : GONE);
         View searchAction = mCategoryController.getSearchAction();
         boolean showSearchAction = showTabs && integratedSearch;
@@ -1541,30 +1545,30 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 && mCategoryController.getHasVisibleCategories();
         heading.setVisibility(showHeading ? VISIBLE : GONE);
         int headingHeight = showHeading ? mCategoryController.getHeadingHeight() : 0;
+        DeviceProfile profile = mActivityContext.getDeviceProfile();
+        int topInset = profile.shouldShowAllAppsOnSheet()
+                ? getResources().getDimensionPixelSize(R.dimen.bottom_sheet_handle_area_height)
+                : mInsets.top;
         LayoutParams headingLp = (LayoutParams) heading.getLayoutParams();
+        int[] oldHeadingRules = headingLp.getRules().clone();
+        int oldHeadingTop = headingLp.topMargin;
+        int oldHeadingLeft = headingLp.leftMargin;
+        int oldHeadingRight = headingLp.rightMargin;
         removeCustomRules(heading);
         headingLp.removeRule(BELOW);
-        if (bottomSearch) {
-            alignParentTop(heading, false);
-            headingLp.topMargin = mActivityContext.getDeviceProfile().shouldShowAllAppsOnSheet()
-                    ? getResources().getDimensionPixelSize(R.dimen.bottom_sheet_handle_area_height)
-                    : mInsets.top;
-        } else {
-            headingLp.addRule(BELOW, R.id.search_container_all_apps);
-            headingLp.topMargin = dpToPx(8);
-        }
-        DeviceProfile profile = mActivityContext.getDeviceProfile();
+        alignParentTop(heading, false);
+        headingLp.topMargin = topInset;
         headingLp.leftMargin = Math.max(dpToPx(16), profile.allAppsPadding.left);
         headingLp.rightMargin = Math.max(dpToPx(16), profile.allAppsPadding.right);
-        heading.setLayoutParams(headingLp);
+        if (oldHeadingTop != headingLp.topMargin || oldHeadingLeft != headingLp.leftMargin
+                || oldHeadingRight != headingLp.rightMargin
+                || !Arrays.equals(oldHeadingRules, headingLp.getRules())) {
+            heading.setLayoutParams(headingLp);
+        }
         mCategoryController.getDrag().setInsets(
-                mActivityContext.getDeviceProfile().shouldShowAllAppsOnSheet()
-                        ? getResources().getDimensionPixelSize(
-                                R.dimen.bottom_sheet_handle_area_height)
-                        : mInsets.top,
-                profile.allAppsPadding.left, profile.allAppsPadding.right);
+                topInset, profile.allAppsPadding.left, profile.allAppsPadding.right);
         int navBottom = Math.max(mInsets.bottom, mNavBarScrimHeight);
-        int screenBottom = bottomSearch ? Math.max(navBottom, mDrawerImeBottom) : navBottom;
+        int screenBottom = Math.max(navBottom, mDrawerImeBottom);
         int searchBottom = screenBottom + computeCategorySearchImeGap(
                 isCategorySearchExpanded(), Utilities.ATLEAST_R, mDrawerImeVisible,
                 mDrawerImeBottom, navBottom, dpToPx(8));
@@ -1597,27 +1601,18 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         int oldHeight = searchLp.height;
         int oldLeft = searchLp.leftMargin;
         int oldRight = searchLp.rightMargin;
-        searchLp.height = integratedSearch ? tabs.getLayoutParams().height : categories ? dpToPx(56)
-                : getResources().getDimensionPixelSize(R.dimen.all_apps_search_bar_field_height);
-        boolean controlMargins = bottomSearch || categories;
-        searchLp.leftMargin = controlMargins ? profile.allAppsPadding.left : 0;
-        searchLp.rightMargin = controlMargins ? profile.allAppsPadding.right : 0;
+        searchLp.height = integratedSearch ? tabs.getLayoutParams().height : dpToPx(56);
+        searchLp.leftMargin = profile.allAppsPadding.left;
+        searchLp.rightMargin = profile.allAppsPadding.right;
         if (mSearchContainer instanceof AppsSearchContainerLayout) {
-            ((AppsSearchContainerLayout) mSearchContainer).setControlStyle(bottomSearch || categories);
-            ((AppsSearchContainerLayout) mSearchContainer).setCategoryStyle(categories);
+            ((AppsSearchContainerLayout) mSearchContainer).setControlStyle(true);
+            ((AppsSearchContainerLayout) mSearchContainer).setCategoryStyle(true);
             ((AppsSearchContainerLayout) mSearchContainer).setIntegratedCategorySearch(integratedSearch);
         }
         searchLp.removeRule(ALIGN_PARENT_BOTTOM);
-        if (bottomSearch) {
-            searchLp.addRule(ALIGN_PARENT_BOTTOM);
-            searchLp.topMargin = 0;
-            searchLp.bottomMargin = searchBottom + (integratedSearch ? 0 : tabsHeight + dpToPx(8));
-        } else {
-            searchLp.topMargin = mActivityContext.getDeviceProfile().shouldShowAllAppsOnSheet()
-                    ? getResources().getDimensionPixelSize(R.dimen.bottom_sheet_handle_area_height)
-                    : mInsets.top;
-            searchLp.bottomMargin = 0;
-        }
+        searchLp.addRule(ALIGN_PARENT_BOTTOM);
+        searchLp.topMargin = 0;
+        searchLp.bottomMargin = searchBottom + (integratedSearch ? 0 : tabsHeight + dpToPx(8));
         if (oldTop != searchLp.topMargin || oldBottom != searchLp.bottomMargin
                 || oldHeight != searchLp.height || oldLeft != searchLp.leftMargin
                 || oldRight != searchLp.rightMargin || !Arrays.equals(oldRules, searchLp.getRules())) {
@@ -1627,15 +1622,21 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         if (mCategorySearchMotion != null) {
             View close = mCategorySearchMotion.getCloseButton();
             LayoutParams closeLp = (LayoutParams) close.getLayoutParams();
+            int[] oldCloseRules = closeLp.getRules().clone();
+            int oldCloseStart = closeLp.getMarginStart();
+            int oldCloseBottom = closeLp.bottomMargin;
             closeLp.addRule(ALIGN_PARENT_BOTTOM);
             closeLp.addRule(ALIGN_PARENT_START);
             closeLp.setMarginStart(searchLp.getMarginStart() + dpToPx(4));
             closeLp.bottomMargin = searchBottom + (searchLp.height - dpToPx(48)) / 2;
-            close.setLayoutParams(closeLp);
+            if (oldCloseStart != closeLp.getMarginStart()
+                    || oldCloseBottom != closeLp.bottomMargin
+                    || !Arrays.equals(oldCloseRules, closeLp.getRules())) {
+                close.setLayoutParams(closeLp);
+            }
         }
         int controlsHeight = integratedSearch ? tabsHeight + dpToPx(8) + searchBottom - navBottom
-                : tabsHeight + (bottomSearch
-                ? searchLp.height + dpToPx(16) + screenBottom - navBottom : 0);
+                : tabsHeight + searchLp.height + dpToPx(16) + screenBottom - navBottom;
         // The empty header normally reserves a gap below the top search field.
         // With bottom search only a small gutter is needed below the sheet handle.
         int contentTop = getDrawerContentTopPadding();
@@ -1651,44 +1652,49 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             holder.mPadding.top = contentTop;
             holder.applyPadding();
         });
-        View[] content = {getAppsRecyclerViewContainer(), getSearchRecyclerView(), mHeader};
-        for (View view : content) {
-            if (view == null) continue;
-            LayoutParams lp = (LayoutParams) view.getLayoutParams();
-            int[] rules = lp.getRules().clone();
-            int previousTop = lp.topMargin;
-            int previousBottom = lp.bottomMargin;
-            lp.removeRule(BELOW);
-            removeCustomRules(view);
-            if (bottomSearch) {
-                alignParentTop(view, view == getAppsRecyclerViewContainer() && mUsingTabs);
-                lp.topMargin += mActivityContext.getDeviceProfile().shouldShowAllAppsOnSheet()
-                        ? getResources().getDimensionPixelSize(R.dimen.bottom_sheet_handle_area_height)
-                        : mInsets.top;
-            } else {
-                layoutBelowSearchContainer(view,
-                        view == getAppsRecyclerViewContainer() && mUsingTabs);
-                if (view == mHeader) lp.addRule(BELOW, R.id.search_container_all_apps);
-            }
-            lp.topMargin += headingHeight;
-            if (isCategorySearchExpanded() && view != mHeader) {
-                // Anchor to the field's actual position during both IME inset and window resizing.
-                lp.addRule(ABOVE, R.id.search_container_all_apps);
-                lp.bottomMargin = dpToPx(8);
-            } else {
-                lp.bottomMargin = view == mHeader ? 0 : controlsHeight;
-            }
-            if (previousTop != lp.topMargin || previousBottom != lp.bottomMargin
-                    || !Arrays.equals(rules, lp.getRules())) view.setLayoutParams(lp);
-        }
-        for (View scroller : new View[]{mFastScroller, mFastScrollLetterLayout}) {
-            LayoutParams lp = (LayoutParams) scroller.getLayoutParams();
-            if (lp.bottomMargin != controlsHeight) {
-                lp.bottomMargin = controlsHeight;
-                scroller.setLayoutParams(lp);
-            }
-        }
+        View rvContainer = getAppsRecyclerViewContainer();
+        updateDrawerContentLayoutParams(rvContainer, true, false, topInset, headingHeight,
+                controlsHeight);
+        updateDrawerContentLayoutParams(getSearchRecyclerView(), false, false, topInset,
+                headingHeight, controlsHeight);
+        updateDrawerContentLayoutParams(mHeader, false, true, topInset, headingHeight,
+                controlsHeight);
+        updateScrollerBottomMargin(mFastScroller, controlsHeight);
+        updateScrollerBottomMargin(mFastScrollLetterLayout, controlsHeight);
         updateCategoryHeadingPosition();
+    }
+
+    private void updateDrawerContentLayoutParams(@Nullable View view, boolean isRvContainer,
+            boolean isHeader, int topInset, int headingHeight, int controlsHeight) {
+        if (view == null) return;
+        LayoutParams lp = (LayoutParams) view.getLayoutParams();
+        int[] rules = lp.getRules().clone();
+        int previousTop = lp.topMargin;
+        int previousBottom = lp.bottomMargin;
+        lp.removeRule(BELOW);
+        removeCustomRules(view);
+        alignParentTop(view, isRvContainer && mUsingTabs);
+        lp.topMargin += topInset + headingHeight;
+        if (isCategorySearchExpanded() && !isHeader) {
+            // Anchor to the field's actual position during both IME inset and window resizing.
+            lp.addRule(ABOVE, R.id.search_container_all_apps);
+            lp.bottomMargin = dpToPx(8);
+        } else {
+            lp.bottomMargin = isHeader ? 0 : controlsHeight;
+        }
+        if (previousTop != lp.topMargin || previousBottom != lp.bottomMargin
+                || !Arrays.equals(rules, lp.getRules())) {
+            view.setLayoutParams(lp);
+        }
+    }
+
+    private void updateScrollerBottomMargin(@Nullable View scroller, int controlsHeight) {
+        if (scroller == null) return;
+        LayoutParams lp = (LayoutParams) scroller.getLayoutParams();
+        if (lp.bottomMargin != controlsHeight) {
+            lp.bottomMargin = controlsHeight;
+            scroller.setLayoutParams(lp);
+        }
     }
 
     @Override
@@ -1707,10 +1713,10 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         AllAppsRecyclerView recycler = getActiveRecyclerView();
         int offset = 0;
         if (heading.getVisibility() == VISIBLE && recycler != null && recycler.getHeight() > 0) {
-            Rect bounds = new Rect(0, 0, recycler.getWidth(), recycler.getHeight());
-            offsetDescendantRectToMyCoords(recycler, bounds);
+            mTempBounds.set(0, 0, recycler.getWidth(), recycler.getHeight());
+            offsetDescendantRectToMyCoords(recycler, mTempBounds);
             // Anchor to the row's measured content origin, including either search placement.
-            offset = Math.max(0, bounds.top + recycler.getPaddingTop()
+            offset = Math.max(0, mTempBounds.top + recycler.getPaddingTop()
                     - heading.getHeight() - dpToPx(8) - heading.getTop());
             alignCategoryHeadingToIcons(heading, recycler);
         }
@@ -1723,19 +1729,24 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
      */
     private void alignCategoryHeadingToIcons(View heading, AllAppsRecyclerView recycler) {
         boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
-        Rect icon = new Rect();
         int edge = rtl ? Integer.MIN_VALUE : Integer.MAX_VALUE;
         for (int i = 0; i < recycler.getChildCount(); i++) {
             if (!(recycler.getChildAt(i) instanceof BubbleTextView bubble)) continue;
-            bubble.getIconBounds(icon);
-            offsetDescendantRectToMyCoords(bubble, icon);
-            edge = rtl ? Math.max(edge, icon.right) : Math.min(edge, icon.left);
+            bubble.getIconBounds(mTempIconBounds);
+            offsetDescendantRectToMyCoords(bubble, mTempIconBounds);
+            edge = rtl ? Math.max(edge, mTempIconBounds.right)
+                    : Math.min(edge, mTempIconBounds.left);
         }
         if (edge == Integer.MIN_VALUE || edge == Integer.MAX_VALUE) return;
         int indent = Math.max(0, rtl ? heading.getRight() - edge : edge - heading.getLeft());
         if (heading.getPaddingStart() != indent) {
-            heading.setPaddingRelative(indent, heading.getPaddingTop(),
-                    heading.getPaddingEnd(), heading.getPaddingBottom());
+            if (isInLayout()) {
+                heading.post(() -> heading.setPaddingRelative(indent, heading.getPaddingTop(),
+                        heading.getPaddingEnd(), heading.getPaddingBottom()));
+            } else {
+                heading.setPaddingRelative(indent, heading.getPaddingTop(),
+                        heading.getPaddingEnd(), heading.getPaddingBottom());
+            }
         }
     }
 
@@ -2229,11 +2240,11 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         void setup(@NonNull View rv, @Nullable Predicate<ItemInfo> matcher) {
             mAppsList.updateItemFilter(matcher);
             mRecyclerView = (AllAppsRecyclerView) rv;
-            mRecyclerView.bindFastScrollbar(mFastScroller, ALL_APPS_SCROLLER);
             mRecyclerView.setEdgeEffectFactory(createEdgeEffectFactory());
             mRecyclerView.setApps(mAppsList);
             mRecyclerView.setLayoutManager(mLayoutManager);
             mRecyclerView.setAdapter(mAdapter);
+            mRecyclerView.bindFastScrollbar(mFastScroller, ALL_APPS_SCROLLER);
             mRecyclerView.setHasFixedSize(true);
             // No animations will occur when changes occur to the items in this RecyclerView.
             mRecyclerView.setItemAnimator(null);
@@ -2277,11 +2288,11 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                     View controls = isBottomSearchEnabled() && !isCategorySearchEnabled()
                             ? mSearchContainer : mCategoryController.getTabs();
                     if (controls.getHeight() > 0 && mRecyclerView.getHeight() > 0) {
-                        Rect bounds = new Rect(0, 0,
+                        mTempBounds.set(0, 0,
                                 mRecyclerView.getWidth(), mRecyclerView.getHeight());
-                        offsetDescendantRectToMyCoords(mRecyclerView, bounds);
+                        offsetDescendantRectToMyCoords(mRecyclerView, mTempBounds);
                         bottom = Math.max(bottom,
-                                bounds.bottom - controls.getTop() + dpToPx(8));
+                                mTempBounds.bottom - controls.getTop() + dpToPx(8));
                     }
                 }
                 int top = mPadding.top;
@@ -2289,7 +2300,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 // retain the original top alignment and scroll geometry.
                 if (!isSearch() && !isSearching() && !isCategorySearchExpanded()
                         && !mDrawerImeVisible && !isSearchBarFloating()
-                        && LauncherPrefs.DRAWER_CATEGORIES.get(getContext())
+                        && mCategoryController != null
                         && mAppsList.getNumAppRows() > 0
                         && mAppsList.getAdapterItems().stream().allMatch(item ->
                                 BaseAllAppsAdapter.isIconViewType(item.viewType)

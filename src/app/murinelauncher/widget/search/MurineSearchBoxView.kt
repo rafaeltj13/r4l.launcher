@@ -20,29 +20,22 @@ import android.view.View.MeasureSpec
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
-import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.core.graphics.ColorUtils
-import androidx.core.view.ViewCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import app.murinelauncher.graphics.WorkspaceBlurUtils
 import app.murinelauncher.graphics.WorkspaceBlurUtils.Companion.isBlurDrawable
-import app.murinelauncher.voice.VoiceRecognizer
-import app.murinelauncher.voice.VoiceSearchPresenter
-import app.murinelauncher.voice.VoiceSearchPresenter.MicState
 import app.murinelauncher.widget.search.MurineSearchBarView.Companion.TAG
-import app.murinelauncher.widget.search.voice.VoiceSearch
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.DragSource
 import com.android.launcher3.DropTarget
 import com.android.launcher3.ExtendedEditText
-import com.android.launcher3.Flags
 import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.R
@@ -56,13 +49,13 @@ import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_NOT_PINNABLE
 import com.android.launcher3.popup.PopupContainerWithArrow
 import com.android.launcher3.touch.ItemLongClickListener
+import com.android.launcher3.util.Executors.MAIN_EXECUTOR
+import com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR
 import com.android.launcher3.views.ActivityContext
-import java.util.stream.Collectors
 import org.json.JSONArray
 
 class MurineSearchBoxView(context: Context, attrs: AttributeSet?) :
-    AbstractFloatingView(context, attrs), DragSource, DragController.DragListener,
-    VoiceSearchPresenter.SearchBox {
+    AbstractFloatingView(context, attrs), DragSource, DragController.DragListener {
 
     private lateinit var searchInput: ExtendedEditText
     private lateinit var historyList: RecyclerView
@@ -77,24 +70,23 @@ class MurineSearchBoxView(context: Context, attrs: AttributeSet?) :
     private var dragIcon: BubbleTextView? = null
     private var dragView: DragView<*>? = null
     private val lastTouch = Point()
-
-    private lateinit var voiceContainer: View
-    private lateinit var voiceButton: ImageButton
-    private lateinit var voiceProgress: View
-    private lateinit var voiceLevel: View
-    private var defaultHint: CharSequence? = null
-    private var voice: VoiceSearchPresenter? = null
-    private var startWithVoice = false
     private var initialQuery: String? = null
-    private var fillingInTranscript = false
+    private var resultsAdapter: ResultsAdapter? = null
+    private var cachedProviderIconRes = 0
+    private var cachedProviderIcon: Drawable? = null
+    private var searchGeneration = 0
+    private val resizeRunnable = Runnable {
+        if (container.height > maxContainerHeight) {
+            container.layoutParams.height = maxContainerHeight
+            container.requestLayout()
+        }
+    }
 
     override fun onFinishInflate() {
         super.onFinishInflate()
         container = findViewById(R.id.search_box_container)
         searchInput = findViewById(R.id.search_input)
         historyList = findViewById(R.id.search_history_list)
-        defaultHint = searchInput.hint
-        setupVoice()
 
         searchInput.setOnEditorActionListener { _, actionId, event ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH ||
@@ -121,7 +113,6 @@ class MurineSearchBoxView(context: Context, attrs: AttributeSet?) :
 
         searchInput.addTextChangedListener(object : TextWatcher {
             override fun afterTextChanged(s: Editable?) {
-                if (!fillingInTranscript && voice?.state == MicState.LISTENING) voice?.cancel()
                 onQueryChanged(s?.toString().orEmpty())
             }
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -131,81 +122,15 @@ class MurineSearchBoxView(context: Context, attrs: AttributeSet?) :
         setupHistory()
     }
 
-    private fun setupVoice() {
-        voiceContainer = findViewById(R.id.search_voice_container)
-        voiceButton = findViewById(R.id.search_voice_button)
-        voiceProgress = findViewById(R.id.search_voice_progress)
-        voiceLevel = findViewById(R.id.search_voice_level)
-        if (!VoiceSearch.isOfflineEnabled(context)) return
-        voiceContainer.visibility = View.VISIBLE
-        searchInput.setPaddingRelative(searchInput.paddingStart, searchInput.paddingTop,
-            resources.getDimensionPixelSize(R.dimen.murine_search_input_mic_clearance), searchInput.paddingBottom)
-        voiceButton.setOnClickListener {
-            val presenter = voicePresenter()
-            if (presenter.state == MicState.IDLE) VoiceSearch.onMicTapped(launcher)
-            else presenter.onMicTapped()
-        }
-    }
-
-    private fun voicePresenter(): VoiceSearchPresenter = voice
-        ?: VoiceSearchPresenter(this) { listener -> VoiceSearch.newRecognizer(context, listener) }
-            .also { voice = it }
-
-    override fun setMicState(state: MicState) {
-        voiceLevel.animate().cancel()
-        when (state) {
-            MicState.IDLE -> {
-                voiceProgress.visibility = View.GONE
-                voiceButton.imageAlpha = 255
-                voiceLevel.alpha = 0f
-                searchInput.hint = defaultHint
-                voiceButton.contentDescription = context.getString(R.string.murine_voice_search_desc)
-            }
-            MicState.LISTENING -> {
-                searchInput.hideKeyboard()
-                voiceProgress.visibility = View.GONE
-                voiceButton.imageAlpha = 255
-                voiceLevel.alpha = LEVEL_MIN_ALPHA
-                searchInput.hint = context.getString(R.string.voice_search_listening)
-                voiceButton.contentDescription = context.getString(R.string.voice_search_stop_desc)
-            }
-            MicState.PROCESSING -> {
-                voiceProgress.visibility = View.VISIBLE
-                voiceButton.imageAlpha = 0
-                voiceLevel.alpha = 0f
-                searchInput.hint = context.getString(R.string.voice_search_transcribing)
-                voiceButton.contentDescription = context.getString(R.string.voice_search_cancel_desc)
-            }
-        }
-        ViewCompat.setStateDescription(voiceButton, if (state == MicState.IDLE) null else searchInput.hint)
-    }
-
-    override fun setLevel(level: Float) {
-        voiceLevel.animate()
-            .alpha(LEVEL_MIN_ALPHA + (LEVEL_MAX_ALPHA - LEVEL_MIN_ALPHA) * level)
-            .scaleX(0.75f + 0.45f * level)
-            .scaleY(0.75f + 0.45f * level)
-            .setDuration(80)
-            .start()
-    }
-
-    override fun setQuery(text: String) {
-        fillingInTranscript = true
+    fun setQuery(text: String) {
         searchInput.setText(text)
         searchInput.setSelection(searchInput.length())
-        fillingInTranscript = false
-    }
-
-    override fun showFailure(failure: VoiceRecognizer.Failure) {
-        Toast.makeText(context, VoiceSearch.failureMessage(failure), Toast.LENGTH_SHORT).show()
     }
 
     /**
      * Enter / the IME search key. With a web provider this searches the web as before;
      * in [SearchProvider.APPS_ONLY] it opens the first app result, like the drawer search does.
      */
-    override fun submit() = onSubmit()
-
     private fun onSubmit() {
         val query = searchInput.text.toString()
         if (SearchProvider.current.searchesWeb) performSearch(query)
@@ -214,40 +139,70 @@ class MurineSearchBoxView(context: Context, attrs: AttributeSet?) :
 
     private fun onQueryChanged(query: String) {
         if (query.isBlank()) {
+            searchGeneration++
             topResult = null
             setupHistory()
-        } else {
-            val max = SearchBarConfig.MAX_SEARCH_RESULTS
-            val unbounded = max < 0
-            // The web row, when shown, is always first and counts towards the limit
-            val webRow = SearchProvider.current.searchesWeb && (unbounded || max > 0)
-            val appSlots = if (unbounded) Long.MAX_VALUE else (max - if (webRow) 1 else 0).toLong()
-            val apps = launcher.appsView?.appsStore?.apps?.let { store ->
-                DefaultAppSearchAlgorithm.getTitleMatchApps(context, store.asList(), query)
-                    .limit(appSlots)
-                    .collect(Collectors.toList())
-            }.orEmpty()
-            topResult = apps.firstOrNull()
-
-            if (!webRow && apps.isEmpty()) {
-                // APPS_ONLY with nothing matching
-                historyList.visibility = View.GONE
-            } else {
-                historyList.visibility = View.VISIBLE
-                if (historyList.layoutManager == null) {
-                    historyList.layoutManager = LinearLayoutManager(context)
+            resizeContainerIfNeeded()
+            return
+        }
+        val max = SearchBarConfig.MAX_SEARCH_RESULTS
+        val unbounded = max < 0
+        val provider = SearchProvider.current
+        // The web row, when shown, is always first and counts towards the limit
+        val webRow = provider.searchesWeb && (unbounded || max > 0)
+        val appSlots = if (unbounded) Int.MAX_VALUE else (max - if (webRow) 1 else 0).coerceAtLeast(0)
+        val gen = ++searchGeneration
+        val storeSnapshot = launcher.appsView?.appsStore?.apps?.asList()
+        if (storeSnapshot == null || appSlots == 0) {
+            applySearchResults(query, provider, webRow, emptyList())
+            return
+        }
+        UI_HELPER_EXECUTOR.execute {
+            val matched = DefaultAppSearchAlgorithm.getTitleMatchAppList(context, storeSnapshot, query)
+            val apps = if (matched.size > appSlots) matched.subList(0, appSlots) else matched
+            MAIN_EXECUTOR.execute {
+                if (isAttachedToWindow && isOpen && gen == searchGeneration) {
+                    applySearchResults(query, provider, webRow, apps)
                 }
-                historyList.adapter = ResultsAdapter(
-                    webQuery = if (webRow) query else null,
-                    providerIcon = AppCompatResources.getDrawable(context, SearchProvider.current.iconRes),
-                    apps = apps,
-                    onWeb = { performSearch(query) },
-                    onApp = { app, view -> launchApp(app, view) },
-                    onAppLongClick = { app, row -> startAppDrag(app, row) }
-                )
+            }
+        }
+    }
+
+    private fun applySearchResults(
+        query: String,
+        provider: SearchProvider,
+        webRow: Boolean,
+        apps: List<AppInfo>
+    ) {
+        topResult = apps.firstOrNull()
+        if (!webRow && apps.isEmpty()) {
+            // APPS_ONLY with nothing matching
+            historyList.visibility = View.GONE
+        } else {
+            historyList.visibility = View.VISIBLE
+            if (historyList.layoutManager == null) {
+                historyList.layoutManager = LinearLayoutManager(context)
+            }
+            val icon = if (webRow) getProviderIcon(provider.iconRes) else null
+            val adapter = resultsAdapter ?: ResultsAdapter(
+                onWeb = { performSearch(it) },
+                onApp = { app, view -> launchApp(app, view) },
+                onAppLongClick = { app, row -> startAppDrag(app, row) }
+            ).also { resultsAdapter = it }
+            adapter.update(if (webRow) query else null, icon, apps)
+            if (historyList.adapter !== adapter) {
+                historyList.adapter = adapter
             }
         }
         resizeContainerIfNeeded()
+    }
+
+    private fun getProviderIcon(iconRes: Int): Drawable? {
+        if (cachedProviderIconRes != iconRes) {
+            cachedProviderIconRes = iconRes
+            cachedProviderIcon = AppCompatResources.getDrawable(context, iconRes)
+        }
+        return cachedProviderIcon
     }
 
     /**
@@ -355,13 +310,8 @@ class MurineSearchBoxView(context: Context, attrs: AttributeSet?) :
             lp.height = ViewGroup.LayoutParams.WRAP_CONTENT
             container.requestLayout()
         }
-        container.post {
-            // Re-cap if content still exceeds the limit
-            if (container.height > maxContainerHeight) {
-                container.layoutParams.height = maxContainerHeight
-                container.requestLayout()
-            }
-        }
+        container.removeCallbacks(resizeRunnable)
+        container.post(resizeRunnable)
     }
 
     private fun performSearch(query: String) {
@@ -370,7 +320,6 @@ class MurineSearchBoxView(context: Context, attrs: AttributeSet?) :
     }
 
     override fun handleClose(animate: Boolean) {
-        voice?.cancel()
         searchInput.hideKeyboard()
         if (animate) {
             var animator = container.animate().translationY(-container.height.toFloat())
@@ -405,7 +354,8 @@ class MurineSearchBoxView(context: Context, attrs: AttributeSet?) :
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
-        voice?.cancel()
+        searchGeneration++
+        container.removeCallbacks(resizeRunnable)
         launcher.dragController.removeDragListener(this)
     }
 
@@ -429,24 +379,26 @@ class MurineSearchBoxView(context: Context, attrs: AttributeSet?) :
 
         val query = initialQuery
         initialQuery = null
-        when {
-            query != null -> setQuery(query)
-            startWithVoice -> post { if (isOpen) voicePresenter().start() }
-            else -> searchInput.postDelayed({
+        if (query != null) {
+            setQuery(query)
+        } else {
+            searchInput.postDelayed({
                 searchInput.showKeyboard()
             }, 100)
         }
     }
 
     private fun startEnterAnimation() {
-        val background = container.background as GradientDrawable
-        val dark = Utilities.isDarkTheme(getContext())
-        val blurColor = background.color?.defaultColor?.let { ColorUtils.setAlphaComponent(it, if (dark) 200 else 165) }
-        if (isBlurEnabled) WorkspaceBlurUtils.SEARCH.withBlurDrawable(launcher) {drawable, isNew, isChanged ->
-            drawable.setCornerRadius(background.cornerRadius)
-            if (blurColor != null) drawable.setColor(blurColor)
-            drawable.setBlurRadius(WorkspaceBlurUtils.SEARCH.radius)
-            container.background = drawable
+        val background = container.background as? GradientDrawable
+        if (background != null && isBlurEnabled) {
+            val dark = Utilities.isDarkTheme(getContext())
+            val blurColor = background.color?.defaultColor?.let { ColorUtils.setAlphaComponent(it, if (dark) 200 else 165) }
+            WorkspaceBlurUtils.SEARCH.withBlurDrawable(launcher) { drawable, isNew, isChanged ->
+                drawable.setCornerRadius(background.cornerRadius)
+                if (blurColor != null) drawable.setColor(blurColor)
+                drawable.setBlurRadius(WorkspaceBlurUtils.SEARCH.radius)
+                container.background = drawable
+            }
         }
 
         container.translationY = -container.height.toFloat()
@@ -457,13 +409,21 @@ class MurineSearchBoxView(context: Context, attrs: AttributeSet?) :
     }
 
     private class ResultsAdapter(
-        private val webQuery: String?,
-        private val providerIcon: Drawable?,
-        private val apps: List<AppInfo>,
-        private val onWeb: () -> Unit,
+        private val onWeb: (String) -> Unit,
         private val onApp: (AppInfo, View) -> Unit,
         private val onAppLongClick: (AppInfo, View) -> Boolean
     ) : RecyclerView.Adapter<ResultsAdapter.ViewHolder>() {
+
+        private var webQuery: String? = null
+        private var providerIcon: Drawable? = null
+        private var apps: List<AppInfo> = emptyList()
+
+        fun update(webQuery: String?, providerIcon: Drawable?, apps: List<AppInfo>) {
+            this.webQuery = webQuery
+            this.providerIcon = providerIcon
+            this.apps = apps
+            notifyDataSetChanged()
+        }
 
         class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
             val icon: ImageView = view.findViewById(R.id.search_row_icon)
@@ -477,7 +437,7 @@ class MurineSearchBoxView(context: Context, attrs: AttributeSet?) :
             }
         }
 
-        private val webRows = if (webQuery == null) 0 else 1
+        private val webRows get() = if (webQuery == null) 0 else 1
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
             val view = LayoutInflater.from(parent.context)
@@ -486,11 +446,12 @@ class MurineSearchBoxView(context: Context, attrs: AttributeSet?) :
         }
 
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-            if (position < webRows) {
+            val query = webQuery
+            if (position < webRows && query != null) {
                 holder.icon.imageTintList = holder.defaultTint
                 holder.icon.setImageDrawable(providerIcon)
-                holder.textView.text = webQuery
-                holder.itemView.setOnClickListener { onWeb() }
+                holder.textView.text = query
+                holder.itemView.setOnClickListener { onWeb(query) }
                 holder.itemView.setOnLongClickListener(null)   // nothing to drag on the web row
                 return
             }
@@ -543,8 +504,6 @@ class MurineSearchBoxView(context: Context, attrs: AttributeSet?) :
     companion object {
         /** How far up-left of the finger the dragged icon spawns, as a fraction of icon size. */
         private const val DRAG_ICON_SHIFT_RATIO = 0.42f
-        private const val LEVEL_MIN_ALPHA = 0.2f
-        private const val LEVEL_MAX_ALPHA = 0.6f
 
         fun show(launcher: Launcher) {
             show(launcher) {}
@@ -569,24 +528,9 @@ class MurineSearchBoxView(context: Context, attrs: AttributeSet?) :
         }
 
         @JvmStatic
-        fun showForVoice(launcher: Launcher) {
-            val open = openBox(launcher)
-            if (open != null) {
-                if (open.voiceContainer.visibility == View.VISIBLE) open.voicePresenter().start()
-                return
-            }
-            show(launcher) { it.startWithVoice = true }
-        }
-
-        @JvmStatic
         fun showWithQuery(launcher: Launcher, query: String) {
             val open = openBox(launcher)
             if (open != null) open.setQuery(query) else show(launcher) { it.initialQuery = query }
-        }
-
-        @JvmStatic
-        fun cancelVoiceInput(launcher: Launcher) {
-            openBox(launcher)?.voice?.cancel()
         }
 
         private fun getLauncherPrefs(context: Context) = LauncherPrefs.get(context)

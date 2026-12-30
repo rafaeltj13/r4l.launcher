@@ -104,6 +104,9 @@ public class WorkspaceStateTransitionAnimation {
 
     private float mNewScale;
     private float mPreviewBlurProgress;
+    private int mLastPreviewBlur = -1;
+    private boolean mPreviewBlurFlagSet = false;
+    private boolean mPreviewBackgroundSet = false;
 
     public WorkspaceStateTransitionAnimation(Launcher launcher, Workspace<?> workspace) {
         mLauncher = launcher;
@@ -238,13 +241,26 @@ public class WorkspaceStateTransitionAnimation {
         int blurValue = (int) (blurProgress * previewBlur.getRadius());
         try {
             previewBlur.withBlurDrawable(mLauncher, (blurDrawable, isNew, isChanged) -> {
-                blurDrawable.setBlurRadius(blurValue);
-                if (progress > 0) mLauncher.getWindow().setBackgroundDrawable(blurDrawable);
+                if (isChanged || blurValue != mLastPreviewBlur) {
+                    blurDrawable.setBlurRadius(blurValue);
+                    mLastPreviewBlur = blurValue;
+                }
+                if (isChanged) {
+                    mPreviewBackgroundSet = false;
+                }
+                if (blurValue > 0 && !mPreviewBackgroundSet) {
+                    mLauncher.getWindow().setBackgroundDrawable(blurDrawable);
+                    mPreviewBackgroundSet = true;
+                }
             });
-            mLauncher.getWindow().setFlags(
-                    blurValue > 0 ? WindowManager.LayoutParams.FLAG_BLUR_BEHIND : 0,
-                    WindowManager.LayoutParams.FLAG_BLUR_BEHIND
-            );
+            boolean wantFlag = blurValue > 0;
+            if (wantFlag != mPreviewBlurFlagSet) {
+                mLauncher.getWindow().setFlags(
+                        wantFlag ? WindowManager.LayoutParams.FLAG_BLUR_BEHIND : 0,
+                        WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+                );
+                mPreviewBlurFlagSet = wantFlag;
+            }
         } catch (IllegalArgumentException ignored) {
             // Not attached to a window manager yet
         }

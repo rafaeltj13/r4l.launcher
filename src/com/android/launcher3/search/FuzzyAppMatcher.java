@@ -2,12 +2,27 @@ package com.android.launcher3.search;
 
 import java.text.Normalizer;
 import java.util.Locale;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 /** Scores app titles for a single query. Lower scores are better; -1 means no match. */
 public final class FuzzyAppMatcher {
     private static final Pattern MARKS = Pattern.compile("\\p{M}+");
     private static final Pattern SPACES = Pattern.compile("[\\p{Z}\\s]+");
+    private static final int MAX_CACHE_SIZE = 2048;
+    private static final ConcurrentHashMap<String, NormalizedTitle> NORMALIZED_CACHE =
+            new ConcurrentHashMap<>();
+
+    private static final class NormalizedTitle {
+        final String text;
+        final int[] codePoints;
+
+        NormalizedTitle(String text) {
+            this.text = text;
+            this.codePoints = text.codePoints().toArray();
+        }
+    }
+
     private final String mQuery;
     private final int[] mQueryPoints;
 
@@ -17,8 +32,10 @@ public final class FuzzyAppMatcher {
     }
 
     public int score(String title) {
-        String target = normalize(title);
-        if (mQuery.isEmpty() || target.isEmpty()) return -1;
+        if (mQuery.isEmpty() || title.isEmpty()) return -1;
+        NormalizedTitle normalized = normalizeCached(title);
+        String target = normalized.text;
+        if (target.isEmpty()) return -1;
         if (target.equals(mQuery)) return 0;
         if (target.startsWith(mQuery)) return 100;
 
@@ -31,7 +48,7 @@ public final class FuzzyAppMatcher {
             return 300;
         }
 
-        int[] points = target.codePoints().toArray();
+        int[] points = normalized.codePoints;
         // Ordered subsequences support abbreviations such as "gmp" for "Google Maps".
         // Require at least two characters, and prefer compact matches.
         if (mQueryPoints.length >= 2) {
@@ -64,10 +81,69 @@ public final class FuzzyAppMatcher {
         return edits <= maxEdits ? 500 + edits : -1;
     }
 
+    private static NormalizedTitle normalizeCached(String value) {
+        NormalizedTitle cached = NORMALIZED_CACHE.get(value);
+        if (cached != null) return cached;
+        if (NORMALIZED_CACHE.size() > MAX_CACHE_SIZE) {
+            NORMALIZED_CACHE.clear();
+        }
+        NormalizedTitle computed = new NormalizedTitle(normalize(value));
+        NORMALIZED_CACHE.put(value, computed);
+        return computed;
+    }
+
     private static String normalize(String value) {
+        String ascii = normalizeAscii(value);
+        if (ascii != null) return ascii;
         String decomposed = Normalizer.normalize(value, Normalizer.Form.NFD);
         return SPACES.matcher(MARKS.matcher(decomposed).replaceAll("")
                 .toLowerCase(Locale.ROOT)).replaceAll(" ").trim();
+    }
+
+    private static String normalizeAscii(String value) {
+        int len = value.length();
+        boolean needsNormalize = false;
+        boolean prevSpace = false;
+        for (int i = 0; i < len; i++) {
+            char c = value.charAt(i);
+            if (c >= 0x80) return null;
+            boolean ws = isAsciiWhitespace(c);
+            if (ws) {
+                if (c != ' ' || i == 0 || i == len - 1 || prevSpace) {
+                    needsNormalize = true;
+                }
+                prevSpace = true;
+                continue;
+            }
+            // Match String.trim() for leading/trailing ASCII control chars <= ' '.
+            if (c < ' ') return null;
+            if (c >= 'A' && c <= 'Z') {
+                needsNormalize = true;
+            }
+            prevSpace = false;
+        }
+        if (!needsNormalize) return value;
+
+        StringBuilder sb = new StringBuilder(len);
+        boolean pendingSpace = false;
+        for (int i = 0; i < len; i++) {
+            char c = value.charAt(i);
+            if (isAsciiWhitespace(c)) {
+                if (sb.length() > 0) pendingSpace = true;
+                continue;
+            }
+            if (pendingSpace) {
+                sb.append(' ');
+                pendingSpace = false;
+            }
+            sb.append((c >= 'A' && c <= 'Z') ? (char) (c + ('a' - 'A')) : c);
+        }
+        return sb.toString();
+    }
+
+    private static boolean isAsciiWhitespace(char c) {
+        return c == ' ' || c == '\t' || c == '\n' || c == '\r'
+                || c == '\f' || c == '\u000B';
     }
 
     /** Damerau-Levenshtein distance to a prefix, including adjacent transpositions. */

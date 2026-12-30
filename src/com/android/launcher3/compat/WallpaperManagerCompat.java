@@ -20,8 +20,6 @@ import android.content.Context;
 
 import androidx.annotation.Nullable;
 
-import com.android.launcher3.Utilities;
-
 public abstract class WallpaperManagerCompat {
 
     private static final Object sInstanceLock = new Object();
@@ -31,17 +29,7 @@ public abstract class WallpaperManagerCompat {
         synchronized (sInstanceLock) {
             if (sInstance == null) {
                 context = context.getApplicationContext();
-
-                if (Utilities.ATLEAST_O_MR1) {
-                    try {
-                        sInstance = new WallpaperManagerCompatVOMR1(context);
-                    } catch (Throwable e) {
-                        // The wallpaper APIs do not yet exist
-                    }
-                }
-                if (sInstance == null) {
-                    sInstance = new WallpaperManagerCompatVL(context);
-                }
+                sInstance = new WallpaperManagerCompatVOMR1(context);
             }
             return sInstance;
         }

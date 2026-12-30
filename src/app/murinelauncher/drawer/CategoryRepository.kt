@@ -16,12 +16,14 @@ import app.murinelauncher.settings.hiddenapps.HiddenAppsRepository
 import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.model.data.AppInfo
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 /** Uses the launcher's existing, backed-up preference file; no network or package lookups. */
 class CategoryRepository(private val context: Context) {
     private val prefs = LauncherPrefs.get(context)
     private var cachedJson: String? = null
     private var cachedState = CategoryState()
+    private val profilePrefixes = ConcurrentHashMap<UserHandle, String>()
     private val profileScope by lazy {
         prefs.get(LauncherPrefs.DRAWER_PROFILE_SCOPE).ifEmpty {
             UUID.randomUUID().toString().also { prefs.put(LauncherPrefs.DRAWER_PROFILE_SCOPE, it) }
@@ -74,11 +76,13 @@ class CategoryRepository(private val context: Context) {
     fun key(app: AppInfo): String = key(app.user, app.componentName?.packageName.orEmpty())
 
     private fun key(user: UserHandle, packageName: String): String {
-        val profile = if (user == Process.myUserHandle()) "personal" else {
-            // Profile serials alone may identify a different profile after cross-device restore.
-            // Keep those corrections device-bound; personal-app corrections remain portable.
-            val serial = context.getSystemService(UserManager::class.java).getSerialNumberForUser(user)
-            "profile:$profileScope:$serial"
+        val profile = profilePrefixes.computeIfAbsent(user) {
+            if (it == Process.myUserHandle()) "personal" else {
+                // Profile serials alone may identify a different profile after cross-device restore.
+                // Keep those corrections device-bound; personal-app corrections remain portable.
+                val serial = context.getSystemService(UserManager::class.java).getSerialNumberForUser(it)
+                "profile:$profileScope:$serial"
+            }
         }
         return "$profile/$packageName"
     }

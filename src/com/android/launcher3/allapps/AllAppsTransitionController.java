@@ -198,6 +198,9 @@ public class AllAppsTransitionController
     private MultiPropertyFactory<View> mAppsViewTranslationY;
 
     private boolean mHasScaleEffect;
+    private boolean mBlurBehindFlagSet = false;
+    private int mLastWindowBlur = -1;
+    private int mLastWorkspaceBlur = 0;
     private final MSDLPlayerWrapper mMSDLPlayerWrapper;
 
     public AllAppsTransitionController(Launcher l) {
@@ -247,7 +250,19 @@ public class AllAppsTransitionController
         // Allow apps panel to shift the full screen if coming from another app.
         float shiftRange = fromBackground ? mLauncher.getDeviceProfile().heightPx : mShiftRange;
         getAppsViewProgressTranslationY().setValue(mProgress * shiftRange);
-        if (Utilities.ATLEAST_S && !WorkspaceBlurUtils.getDrawerBlur().getSheetOnly()) tryBlurWindow(progress);
+        if (Utilities.ATLEAST_S) {
+            var drawerBlur = WorkspaceBlurUtils.getDrawerBlur();
+            if (drawerBlur.getRadius() > 0 && !drawerBlur.getSheetOnly()) {
+                tryBlurWindow(progress);
+            } else if (mBlurBehindFlagSet || mLastWorkspaceBlur > 0) {
+                if (mBlurBehindFlagSet) {
+                    mLauncher.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
+                    mBlurBehindFlagSet = false;
+                    mLastWindowBlur = -1;
+                }
+                blurWorkspace(0);
+            }
+        }
         mLauncher.onAllAppsTransition(1 - progress);
 
         boolean hasScrim = progress < NAV_BAR_COLOR_FORCE_UPDATE_THRESHOLD
@@ -289,18 +304,20 @@ public class AllAppsTransitionController
             int blurValue = (int) (blurProgress * drawerBlur.getRadius());
             int iconBlurValue = (int) (blurIconProgress * drawerBlur.getRadius());
             drawerBlur.withBlurDrawable(mLauncher, (blurDrawable, isNew, isChanged) -> {
-                blurDrawable.setBlurRadius(blurValue);
+                if (isChanged || blurValue != mLastWindowBlur) {
+                    blurDrawable.setBlurRadius(blurValue);
+                    mLastWindowBlur = blurValue;
+                }
                 if (isChanged) mLauncher.getWindow().setBackgroundDrawable(blurDrawable);
             });
-            // Not sure if this flag is needed when using BackgroundBlurDrawable, couldn't hurt
-            mLauncher.getWindow().setFlags(
-                    blurValue > 0 ? WindowManager.LayoutParams.FLAG_BLUR_BEHIND : 0,
-                    WindowManager.LayoutParams.FLAG_BLUR_BEHIND
-            );
-            //mBackgroundBlurDrawable.setBlurRadius(75);
-            //mBackgroundBlurDrawable.setCornerRadius(75, 75, 0, 0);
-            //mBackgroundBlurDrawable.setColor(getMicaColor(true));
-            //mLauncher.findViewById(R.id.bottom_sheet_background).setBackground(mBackgroundBlurDrawable);
+            boolean wantFlag = blurValue > 0;
+            if (wantFlag != mBlurBehindFlagSet) {
+                mLauncher.getWindow().setFlags(
+                        wantFlag ? WindowManager.LayoutParams.FLAG_BLUR_BEHIND : 0,
+                        WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+                );
+                mBlurBehindFlagSet = wantFlag;
+            }
             if (drawerBlur.getBlurWorkspace()) blurWorkspace(iconBlurValue);
         } catch (IllegalArgumentException ignored) {
             // Still not attached to a window manager
@@ -309,7 +326,8 @@ public class AllAppsTransitionController
 
     @RequiresApi(Build.VERSION_CODES.S)
     public void blurWorkspace(int blur) {
-        if (!Flags.allAppsBlur()) return;
+        if (!Flags.allAppsBlur() || blur == mLastWorkspaceBlur) return;
+        mLastWorkspaceBlur = blur;
         RenderEffect blurEffect = blur > 0 ? RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP) : null;
         for (View target : mLauncher.getDepthBlurTargets()) target.setRenderEffect(blurEffect);
     }

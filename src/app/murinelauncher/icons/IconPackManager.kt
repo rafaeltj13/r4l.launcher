@@ -187,18 +187,22 @@ object IconPackManager {
      * Stores a chosen custom icon in the per-app override cache (creating a lightweight entry if needed).
      */
     private fun seedOverrideCache(componentKey: String, packPackage: String, drawableName: String) {
-        val entry = overrideCache.getOrPut(packPackage) { AppFilterData() }
-        entry.componentMap[componentKey] = drawableName
-        entry.queriedMisses.remove(componentKey)
+        synchronized(cacheLock) {
+            val entry = overrideCache.getOrPut(packPackage) { AppFilterData() }
+            entry.componentMap[componentKey] = drawableName
+            entry.queriedMisses.remove(componentKey)
+        }
     }
 
     /**
      * Drops any cached lookup for [componentKey] so stale custom icon seeds can't survive a pack change.
      */
     private fun evictComponentFromOverrideCache(componentKey: String) {
-        for (entry in overrideCache.values) {
-            entry.componentMap.remove(componentKey)
-            entry.queriedMisses.remove(componentKey)
+        synchronized(cacheLock) {
+            for (entry in overrideCache.values) {
+                entry.componentMap.remove(componentKey)
+                entry.queriedMisses.remove(componentKey)
+            }
         }
     }
 
@@ -280,9 +284,10 @@ object IconPackManager {
         }
     }
 
-    private var cachedPackPackage: String? = null
-    private var cachedData: AppFilterData = AppFilterData()
-    private val overrideCache = mutableMapOf<String, AppFilterData>()
+    private val cacheLock = Any()
+    @Volatile private var cachedPackPackage: String? = null
+    @Volatile private var cachedData: AppFilterData = AppFilterData()
+    private val overrideCache = ConcurrentHashMap<String, AppFilterData>()
     /** Transient [Resources] cache that only exists briefly while loading an icon pack */
     private val resourceMap : MutableMap<PackResourceKey, Optional<Resources>> = ConcurrentHashMap()
     /** [resourceMap] is dropped as soon as queries stop coming in this fast. */
@@ -291,17 +296,21 @@ object IconPackManager {
 
     /** Clears the primary (global pack) cache. Override cache is kept. */
     fun clearMainCache() {
-        cachedPackPackage = null
-        cachedData = AppFilterData()
-        resourceMap.clear()
+        synchronized(cacheLock) {
+            cachedPackPackage = null
+            cachedData = AppFilterData()
+            resourceMap.clear()
+        }
     }
 
     /** Clears both the primary and override caches. */
     fun clearCaches() {
-        cachedPackPackage = null
-        cachedData = AppFilterData()
-        resourceMap.clear()
-        overrideCache.clear()
+        synchronized(cacheLock) {
+            cachedPackPackage = null
+            cachedData = AppFilterData()
+            resourceMap.clear()
+            overrideCache.clear()
+        }
     }
 
     /**
@@ -315,36 +324,41 @@ object IconPackManager {
         if (packPackage == SYSTEM_ICON_PACK) return AppFilterData()
 
         if (overrideForComponent != null) {
-            val cached = overrideCache[packPackage]
-            if (cached != null) {
-                // Upgrade lightweight entry (from hasIconForComponent) if shape data is needed
-                if (!cached.shapeComputed) {
-                    val fullData = filteredParseAndCompute(context, packPackage, overrideForComponent)
-                    overrideCache[packPackage] = fullData
-                    fullData.backDrawables.addAll(cached.backDrawables)
-                    fullData.queriedMisses.addAll(cached.queriedMisses)
-                    return fullData
+            synchronized(cacheLock) {
+                val cached = overrideCache[packPackage]
+                if (cached != null) {
+                    // Upgrade lightweight entry (from hasIconForComponent) if shape data is needed
+                    if (!cached.shapeComputed) {
+                        val fullData = filteredParseAndCompute(context, packPackage, overrideForComponent)
+                        overrideCache[packPackage] = fullData
+                        fullData.backDrawables.addAll(cached.backDrawables)
+                        fullData.queriedMisses.addAll(cached.queriedMisses)
+                        return fullData
+                    }
+                    // If component already found or confirmed missing: return cached entry
+                    if (overrideForComponent in cached.componentMap || overrideForComponent in cached.calendarMap
+                            || overrideForComponent in cached.queriedMisses) return cached
+                    // If new component for an already-cached pack: cheap XML-only re-parse (no shape computation)
+                    storeComponentResult(cached, overrideForComponent,
+                        parseComponentOnly(context, packPackage, overrideForComponent))
+                    return cached
                 }
-                // If component already found or confirmed missing: return cached entry
-                if (overrideForComponent in cached.componentMap || overrideForComponent in cached.calendarMap
-                        || overrideForComponent in cached.queriedMisses) return cached
-                // If new component for an already-cached pack: cheap XML-only re-parse (no shape computation)
-                storeComponentResult(cached, overrideForComponent,
-                    parseComponentOnly(context, packPackage, overrideForComponent))
-                return cached
+                // First access for this override pack: full parse + shape computation
+                val fullData = filteredParseAndCompute(context, packPackage, overrideForComponent)
+                overrideCache[packPackage] = fullData
+                return fullData
             }
-            // First access for this override pack: full parse + shape computation
-            val fullData = filteredParseAndCompute(context, packPackage, overrideForComponent)
-            overrideCache[packPackage] = fullData
-            return fullData
         }
 
         // Primary cache path (global pack)
         if (packPackage == cachedPackPackage) return cachedData
-        val data = fullParseAndCompute(context, packPackage)
-        cachedPackPackage = packPackage
-        cachedData = data
-        return data
+        synchronized(cacheLock) {
+            if (packPackage == cachedPackPackage) return cachedData
+            val data = fullParseAndCompute(context, packPackage)
+            cachedPackPackage = packPackage
+            cachedData = data
+            return data
+        }
     }
 
     /**
@@ -494,23 +508,25 @@ object IconPackManager {
             backDrawable.draw(it)
         }
 
+        val total = s * s
+        val sysPixels = IntArray(total)
+        val backPixels = IntArray(total)
+        sysBmp.getPixels(sysPixels, 0, s, 0, 0, s, s)
+        backBmp.getPixels(backPixels, 0, s, 0, 0, s, s)
+
         // Bidirectional comparison against the system shape.
         var shapeDiff = 0
-        for (y in 0 until s) {
-            for (x in 0 until s) {
-                val sysAlpha = sysBmp.getPixel(x, y) ushr 24
-                val backAlpha = backBmp.getPixel(x, y) ushr 24
-                val sysOpaque = sysAlpha > 128
-                val backOpaque = backAlpha > 128
-                if (sysOpaque != backOpaque) shapeDiff++
-            }
+        for (i in 0 until total) {
+            val sysOpaque = (sysPixels[i] ushr 24) > 128
+            val backOpaque = (backPixels[i] ushr 24) > 128
+            if (sysOpaque != backOpaque) shapeDiff++
         }
 
         sysBmp.recycle()
         backBmp.recycle()
 
         // If >0.5% of total area extends beyond the system shape, the pack enforces a custom shape.
-        return shapeDiff > s * s * 0.005
+        return shapeDiff > total * 0.005
     }
 
     /**
@@ -525,21 +541,27 @@ object IconPackManager {
         drawable.setBounds(0, 0, s, s)
         drawable.draw(canvas)
 
+        val pixels = IntArray(s * s)
+        bmp.getPixels(pixels, 0, s, 0, 0, s, s)
         val region = Region()
+        val spanRect = Rect()
         for (y in 0 until s) {
+            val rowOffset = y * s
             var spanStart = -1
             for (x in 0 until s) {
-                val alpha = bmp.getPixel(x, y) ushr 24
+                val alpha = pixels[rowOffset + x] ushr 24
                 val include = if (invertAlpha) alpha < 128 else alpha > 128
                 if (include && spanStart == -1) {
                     spanStart = x
                 } else if (!include && spanStart != -1) {
-                    region.op(Rect(spanStart, y, x, y + 1), Region.Op.UNION)
+                    spanRect.set(spanStart, y, x, y + 1)
+                    region.op(spanRect, Region.Op.UNION)
                     spanStart = -1
                 }
             }
             if (spanStart != -1) {
-                region.op(Rect(spanStart, y, s, y + 1), Region.Op.UNION)
+                spanRect.set(spanStart, y, s, y + 1)
+                region.op(spanRect, Region.Op.UNION)
             }
         }
         bmp.recycle()
@@ -953,21 +975,26 @@ object IconPackManager {
      */
     fun hasIconForComponent(context: Context, packPackage: String, componentKey: String): Boolean {
         if (packPackage == SYSTEM_ICON_PACK) return false
-        val isCachedPackage = packPackage == cachedPackPackage
-        // Check primary (global) cache presence (normal or dynamic calendar entry)
-        if (isCachedPackage && (componentKey in cachedData.componentMap || componentKey in cachedData.calendarMap)) return true
-        val cached = overrideCache[packPackage]
-        // Positive check for per-app override cache
-        if (cached != null && (componentKey in cached.componentMap || componentKey in cached.calendarMap)) return true
-        // Check primary (global) cache miss (always false)
-        if (isCachedPackage) return false
-        // Miss check for per-app override cache
-        if (cached != null && componentKey in cached.queriedMisses) return false
+        synchronized(cacheLock) {
+            val isCachedPackage = packPackage == cachedPackPackage
+            // Check primary (global) cache presence (normal or dynamic calendar entry)
+            if (isCachedPackage && (componentKey in cachedData.componentMap || componentKey in cachedData.calendarMap)) return true
+            val cached = overrideCache[packPackage]
+            // Positive check for per-app override cache
+            if (cached != null && (componentKey in cached.componentMap || componentKey in cached.calendarMap)) return true
+            // Check primary (global) cache miss (always false)
+            if (isCachedPackage) return false
+            // Miss check for per-app override cache
+            if (cached != null && componentKey in cached.queriedMisses) return false
+        }
 
-        // Targeted XML scan: only scans <item>/<calendar> tags, no shape computation
+        // Targeted XML scan outside cacheLock: only scans <item>/<calendar> tags, no shape computation
         val found = parseComponentOnly(context, packPackage, componentKey)
         // Cache result in override cache, or create lightweight entry (shapeComputed = false) if needed
-        storeComponentResult(cached ?: AppFilterData().also { overrideCache[packPackage] = it }, componentKey, found)
+        synchronized(cacheLock) {
+            val entry = overrideCache.getOrPut(packPackage) { AppFilterData() }
+            storeComponentResult(entry, componentKey, found)
+        }
         return found != null
     }
 
