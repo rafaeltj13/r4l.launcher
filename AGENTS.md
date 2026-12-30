@@ -1,4 +1,4 @@
-# CLAUDE.md - Launcher3 AOSP 13+ Development Guide for AI Assistants
+# AGENTS.md - Launcher3 AOSP 13+ Development Guide for AI Assistants
 
 ## Project Overview
 
@@ -45,10 +45,7 @@ Launcher3Aosp13/
 │   ├── flagslib/                # Feature flags module
 │   ├── hidden-api/              # Hidden API stubs module
 │   ├── SettingsLib/             # Partial SettingsLib port (11 preference modules)
-│   ├── compatLib/               # Per-API-level compat shims (VQ..VBaklava)
-│   ├── voicelib/                # Offline voice search: whisper.cpp submodule + JNI (CMake/NDK)
-│   ├── systemUIPluginCore/      # SystemUI plugin core
-│   └── androidx-lib/            # AndroidX overrides
+│   └── systemUIPluginCore/      # SystemUI plugin core
 ├── compose/                     # Jetpack Compose integration
 ├── protos/                      # Protocol buffer definitions
 ├── prebuilts/                   # Prebuilt JAR dependencies
@@ -691,7 +688,7 @@ Note: These tutorials are based on Android 6.0 Launcher3. Modern versions differ
 
 9. **Variant-specific code**: Use source sets for variant-specific implementations.
 
-10. **Documentation**: Update this CLAUDE.md when project structure or conventions change significantly.
+10. **Documentation**: Update this AGENTS.md when project structure or conventions change significantly.
 
 ---
 
