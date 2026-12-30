@@ -12,7 +12,13 @@ import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import android.system.Os
 import android.system.OsConstants
+import app.murinelauncher.drawer.CategoryRepository
+import app.murinelauncher.drawer.CategoryState
+import app.murinelauncher.icons.IconPackManager
+import app.murinelauncher.settings.hiddenapps.HiddenAppsRepository
+import app.murinelauncher.widget.search.SearchProvider
 import com.android.launcher3.LauncherFiles
+import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.LauncherSettings
 import com.android.launcher3.model.DeviceGridState
 import io.airlift.compress.tar.TarEntry
@@ -514,5 +520,147 @@ class RestoreReliabilityTest {
                 assertEquals(71, cursor.getInt(0))
             }
         }
+    }
+
+    @Test
+    fun preUpdateConfigAndLegacyKeysSurviveInPlaceLoadAndBackupRestore() {
+        val context = RuntimeEnvironment.getApplication()
+        BackupHelper.applyStagedRestoreIfNeeded(context)
+        val live = context.getDatabasePath("launcher.db")
+        live.parentFile!!.mkdirs()
+        database(live)
+
+        val expectedCategoryState = CategoryState().apply {
+            select(listOf("games", "messaging", "music", "productivity", "tools"))
+            rename("tools", "Utilities")
+            setIcon("tools", "folder")
+            move("tools", -1)
+            assign("personal/com.example.chat", "messaging")
+            setOrder("messaging", listOf("personal/com.example.chat", "personal/com.whatsapp"))
+        }
+        val savedCategoryJson = expectedCategoryState.encode()
+
+        val hiddenComponents = setOf("com.example.secret/.MainActivity")
+        val legacyMainPrefs = context.getSharedPreferences(
+            LauncherFiles.SHARED_PREFERENCES_KEY,
+            Context.MODE_PRIVATE,
+        )
+        assertTrue(
+            legacyMainPrefs.edit()
+                .putString(DeviceGridState.KEY_DB_FILE, "launcher.db")
+                .putString(DeviceGridState.KEY_WORKSPACE_SIZE, "4,5")
+                .putInt(DeviceGridState.KEY_HOTSEAT_COUNT, 4)
+                // Legacy removed backed-up keys from pre-update installs
+                .putBoolean("pref_drawer_categories", true)
+                .putBoolean("pref_drawer_bottom_search", true)
+                .putString("voice_search_mode", "OFFLINE")
+                .putString("voice_search_language", "en")
+                // Drawer & category preferences
+                .putString("pref_drawer_category_state", savedCategoryJson)
+                .putString("pref_drawer_last_category", "messaging")
+                .putInt("pref_drawer_padding", 120)
+                .putInt("pref_grid_size_width_drawer_override", 5)
+                .putBoolean("pref_drawer_search_autofocus", true)
+                // Hidden apps preferences
+                .putStringSet("hidden_app_components", hiddenComponents)
+                .putBoolean("search_within_hidden_apps", true)
+                // QSB preferences
+                .putString("qsb_search_provider", SearchProvider.CUSTOM.name)
+                .putString("qsb_search_provider_custom", "https://kagi.com/search?q=%s")
+                .putString("qsb_search_history", "[\"weather\",\"maps\"]")
+                .putInt("qsb_bar_alpha", 85)
+                .commit()
+        )
+
+        val legacyDevicePrefs = context.getSharedPreferences(
+            LauncherFiles.DEVICE_PREFERENCES_KEY,
+            Context.MODE_PRIVATE,
+        )
+        assertTrue(
+            legacyDevicePrefs.edit()
+                .putString("pref_drawer_profile_scope", "scope-keep-123")
+                // Legacy removed non-restorable keys from pre-update installs
+                .putString("voice_search_model", "ggml-tiny.bin")
+                .putBoolean("voice_search_mic_asked", true)
+                .commit()
+        )
+
+        val iconOverrides = context.getSharedPreferences(
+            IconPackManager.PREFS_DB_ICON_OVERRIDE,
+            Context.MODE_PRIVATE,
+        )
+        assertTrue(
+            iconOverrides.edit()
+                .putString("com.example.app/.Main", "com.example.pack/ic_custom")
+                .commit()
+        )
+
+        val launcherPrefs = LauncherPrefs.get(context)
+        assertEquals(SearchProvider.CUSTOM, launcherPrefs.get(LauncherPrefs.QSB_SEARCH_PROVIDER))
+        assertEquals("https://kagi.com/search?q=%s", launcherPrefs.get(LauncherPrefs.QSB_SEARCH_PROVIDER_CUSTOM))
+        assertEquals("[\"weather\",\"maps\"]", launcherPrefs.get(LauncherPrefs.QSB_SEARCH_HISTORY))
+        assertEquals(85, launcherPrefs.get(LauncherPrefs.QSB_ALPHA))
+        assertEquals(120, launcherPrefs.get(LauncherPrefs.DRAWER_PADDING))
+        assertEquals(5, launcherPrefs.get(LauncherPrefs.DRAWER_GRID_WIDTH_OVERRIDE))
+        assertTrue(launcherPrefs.get(LauncherPrefs.DRAWER_SEARCH_AUTOFOCUS))
+        assertEquals("messaging", launcherPrefs.get(LauncherPrefs.DRAWER_LAST_CATEGORY))
+        assertEquals("scope-keep-123", launcherPrefs.get(LauncherPrefs.DRAWER_PROFILE_SCOPE))
+        assertEquals(savedCategoryJson, launcherPrefs.get(LauncherPrefs.DRAWER_CATEGORY_STATE))
+
+        val loadedCategoryState = CategoryRepository(context).state()
+        assertTrue(loadedCategoryState.confirmed)
+        assertEquals(
+            listOf("games", "messaging", "music", "productivity", "tools"),
+            loadedCategoryState.selected,
+        )
+        val toolsCategory = loadedCategoryState.categories.first { it.id == "tools" }
+        assertEquals("Utilities", toolsCategory.name)
+        assertEquals("folder", toolsCategory.icon)
+        val shownIds = loadedCategoryState.shown.map { it.id }
+        assertTrue(shownIds.indexOf("tools") < shownIds.indexOf("productivity"))
+        assertEquals("messaging", loadedCategoryState.assignments["personal/com.example.chat"])
+        assertEquals(
+            listOf("personal/com.example.chat", "personal/com.whatsapp"),
+            loadedCategoryState.order("messaging"),
+        )
+        assertEquals(savedCategoryJson, launcherPrefs.get(LauncherPrefs.DRAWER_CATEGORY_STATE))
+
+        assertEquals(hiddenComponents, HiddenAppsRepository.getHiddenComponents(context))
+        assertTrue(HiddenAppsRepository.isSearchHiddenAppsEnabled(context))
+        assertEquals(
+            "com.example.pack/ic_custom",
+            context.getSharedPreferences(IconPackManager.PREFS_DB_ICON_OVERRIDE, Context.MODE_PRIVATE)
+                .getString("com.example.app/.Main", null),
+        )
+
+        val archive = temporary.newFile()
+        assertTrue(BackupHelper.backup(context, Uri.fromFile(archive)))
+        assertTrue(BackupHelper.stageRestore(context, Uri.fromFile(archive)))
+        val staging = File(context.filesDir, "murine_restore_staging")
+        BackupValidation.validate(staging)
+
+        val stagedMainPrefs = BackupValidation.readPreferences(File(staging, prefsName))
+        assertEquals(savedCategoryJson, stagedMainPrefs["pref_drawer_category_state"])
+        assertEquals(hiddenComponents, stagedMainPrefs["hidden_app_components"])
+        assertEquals(true, stagedMainPrefs["search_within_hidden_apps"])
+        assertEquals(SearchProvider.CUSTOM.name, stagedMainPrefs["qsb_search_provider"])
+        assertEquals("https://kagi.com/search?q=%s", stagedMainPrefs["qsb_search_provider_custom"])
+        assertEquals("[\"weather\",\"maps\"]", stagedMainPrefs["qsb_search_history"])
+        assertEquals(85, stagedMainPrefs["qsb_bar_alpha"])
+        assertEquals(true, stagedMainPrefs["pref_drawer_categories"])
+        assertEquals(true, stagedMainPrefs["pref_drawer_bottom_search"])
+        assertEquals("OFFLINE", stagedMainPrefs["voice_search_mode"])
+        assertEquals("en", stagedMainPrefs["voice_search_language"])
+
+        assertEquals(
+            "scope-keep-123",
+            context.getSharedPreferences(LauncherFiles.DEVICE_PREFERENCES_KEY, Context.MODE_PRIVATE)
+                .getString("pref_drawer_profile_scope", null),
+        )
+
+        val stagedIconOverrides = BackupValidation.readPreferences(
+            File(staging, IconPackManager.PREFS_DB_ICON_OVERRIDE + ".xml")
+        )
+        assertEquals("com.example.pack/ic_custom", stagedIconOverrides["com.example.app/.Main"])
     }
 }
